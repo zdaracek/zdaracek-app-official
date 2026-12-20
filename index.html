@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Dětský Sbor Žďáráček</title>
+    <title>Žďáráček</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -2705,27 +2705,6 @@
             <!-- Dynamicky se naplní odznaky -->
         </div>
 
-        <!-- Sekce Sborového žebříčku v Síni slávy -->
-        <div style="margin-top: 20px; border-top: 1px dashed var(--card-border); padding-top: 15px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <h4 style="color: var(--primary); font-size: 1.05rem;">🏆 Sborový žebříček</h4>
-                <button class="tool-btn" style="padding: 4px 10px; font-size: 0.75rem;" onclick="toggleLeaderboardExpand()">Zobrazit detail</button>
-            </div>
-
-            <!-- Sbalený/Rozbalitelný kontejner žebříčku -->
-            <div id="leaderboard-container" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px;">
-                <!-- Top 3 hráči (vygeneruje se automaticky) -->
-                <div id="leaderboard-top3-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
-                
-                <!-- Oddělovač -->
-                <div style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin: 4px 0;">• • •</div>
-                
-                <!-- Tvoje pozice (pokud nejsi v top 3) -->
-                <div id="leaderboard-my-rank" style="background: rgba(107, 29, 47, 0.08); border: 1px solid var(--primary); border-radius: 14px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
-                    <!-- Vygeneruje se automaticky -->
-                </div>
-            </div>
-        </div>
 
     </div>
 </div>
@@ -5799,120 +5778,6 @@ function listenToChatMessages(deviceId) {
     window.addEventListener('DOMContentLoaded', () => {
         checkVipDiamondUnlock();
     });
-    let isLeaderboardExpanded = false;
-
-    function toggleLeaderboardExpand() {
-        triggerHaptic('light');
-        isLeaderboardExpanded = !isLeaderboardExpanded;
-        const container = document.getElementById('leaderboard-container');
-        container.style.display = isLeaderboardExpanded ? 'flex' : 'none';
-        if (isLeaderboardExpanded) {
-            renderLeaderboardData();
-        }
-    }
-
-    async function renderLeaderboardData() {
-        const myName = localStorage.getItem('sbor_user_name') || 'Já';
-        const myData = JSON.parse(localStorage.getItem('sbor_gamification_data') || '{}');
-        
-        const myMinutes = Math.floor((myData.totalListens || 0) * 1.5);
-        const myStreak = myData.currentStreak || 0;
-        
-        // Spočítáme odznaky
-        const masteryMap = JSON.parse(localStorage.getItem('sbor_song_mastery') || '{}');
-        let greenCount = 0;
-        Object.values(masteryMap).forEach(lvl => { if (lvl === 3) greenCount++; });
-        
-        let myBadgesCount = 0;
-        if ((myData.totalListens || 0) >= 1) myBadgesCount++;
-        if (myStreak >= 3) myBadgesCount++;
-        if (myStreak >= 7) myBadgesCount++;
-        if ((myData.totalListens || 0) >= 20) myBadgesCount++;
-        if (greenCount >= 5) myBadgesCount++;
-        if (myStreak >= 31) myBadgesCount++;
-
-        const deviceId = getAnonymousDeviceId();
-
-        // 1. Uložíme aktuálního uživatele do online databáze Firebase, aby ho ostatní viděli
-        try {
-            await db.collection('sbor_leaderboard').doc(deviceId).set({
-                name: myName,
-                minutes: myMinutes,
-                streak: myStreak,
-                badges: myBadgesCount,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-        } catch (e) {}
-
-        // 2. Stáhneme reálná data všech uživatelů online z Firebase
-        let allMembers = [];
-        try {
-            const snapshot = await db.collection('sbor_leaderboard').get();
-            snapshot.forEach(doc => {
-                const d = doc.data();
-                allMembers.push({
-                    name: d.name || 'Zpěvák',
-                    minutes: d.minutes || 0,
-                    streak: d.streak || 0,
-                    badges: d.badges || 0,
-                    isMe: doc.id === deviceId
-                });
-            });
-        } catch (e) {
-            // Fallback, kdybychom byli offline – ukážeme aspoň sebe
-            allMembers.push({ name: myName, minutes: myMinutes, streak: myStreak, badges: myBadgesCount, isMe: true });
-        }
-
-        // Seřadíme podle skóre (minuty + denní řada * 10)
-        allMembers.sort((a, b) => (b.minutes + b.streak * 10) - (a.minutes + a.streak * 10));
-
-        const top3Container = document.getElementById('leaderboard-top3-list');
-        const myRankContainer = document.getElementById('leaderboard-my-rank');
-        top3Container.innerHTML = '';
-
-        let myActualIndex = -1;
-
-        allMembers.forEach((member, index) => {
-            if (member.isMe) myActualIndex = index + 1;
-
-            if (index < 3) {
-                const medals = ['🥇', '🥈', '🥉'];
-                const row = document.createElement('div');
-                row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: var(--input-bg); padding: 10px 12px; border-radius: 14px; border: 1px solid var(--card-border); font-size: 0.85rem;';
-                row.innerHTML = `
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 1.1rem;">${medals[index]}</span>
-                        <span style="font-weight: 700; color: var(--text-main);">${member.name} ${member.isMe ? '(Ty)' : ''}</span>
-                    </div>
-                    <div style="display: flex; gap: 12px; color: var(--text-muted); font-size: 0.78rem; font-weight: 600;">
-                        <span>⏳ ${member.minutes} min</span>
-                        <span>🔥 ${member.streak}d</span>
-                        <span>🛡️ ${member.badges}</span>
-                    </div>
-                `;
-                top3Container.appendChild(row);
-            }
-        });
-
-        // Pokud uživatel není v Top 3, zobrazíme jeho pozici zvlášť dole
-        if (myActualIndex > 3) {
-            const meObj = allMembers[myActualIndex - 1];
-            myRankContainer.style.display = 'flex';
-            myRankContainer.innerHTML = `
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-weight: 800; color: var(--primary);">#${myActualIndex}</span>
-                    <span style="font-weight: 700; color: var(--text-main);">${meObj.name} (Ty)</span>
-                </div>
-                <div style="display: flex; gap: 12px; color: var(--text-muted); font-size: 0.78rem; font-weight: 600;">
-                    <span>⏳ ${meObj.minutes} min</span>
-                    <span>🔥 ${meObj.streak}d</span>
-                    <span>🛡️ ${meObj.badges}</span>
-                </div>
-            `;
-        } else {
-            myRankContainer.style.display = 'none';
-        }
-    }
     </script>
 </body>
 </html>
