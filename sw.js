@@ -1,5 +1,5 @@
 // Při každé změně tohoto souboru nebo ikon zvyš číslo verze.
-const CACHE_NAME = 'zdaracek-v6';
+const CACHE_NAME = 'zdaracek-v7';
 // Sem si aplikace sama ukládá nahrávky a noty (viz index.html), nemazat.
 const MEDIA_CACHE = 'zdaracek-offline-media-v1';
 
@@ -15,6 +15,7 @@ const APP_FILES = [
 const LIBRARIES = [
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js',
+  'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
 ];
@@ -22,7 +23,7 @@ const LIBRARIES = [
 // === 1. OZNÁMENÍ (FIREBASE) ===
 // Když se Firebase nenačte, offline režim musí fungovat dál.
 try {
-  importScripts(LIBRARIES[0], LIBRARIES[2]);
+  importScripts(LIBRARIES[0], LIBRARIES[3]);
 
   firebase.initializeApp({
     apiKey: "AIzaSyAnmWp8zCp8wLOgSAwN_mb_uLpFvASBiCQ",

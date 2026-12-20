@@ -17,6 +17,7 @@
 
     <!-- Firebase (Databáze pro aktuality, pořadí, statistiky a notifikace) -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
     
@@ -2204,9 +2205,8 @@
                 <div class="card glass">
                     <h3 style="padding-right:0;">Učitelský přístup</h3>
                     <div id="teacher-login-box">
-                        <p style="margin-bottom: 8px;">Zadej heslo pro učitelské funkce (editace a řazení aktualit, nahrávání a úpravy písní, vícehlasý režim, přehled semaforu):</p>
-                        <input type="password" id="input-teacher-password" class="form-input" placeholder="Zadej heslo..." style="margin-bottom: 10px;">
-                        <button class="voice-btn" style="width:100%; background: var(--primary); color: white;" onclick="verifyTeacherPassword()">Přihlásit učitele</button>
+                        <p style="margin-bottom: 8px;">Pro učitele sboru: správa aktualit, písní a vzkazů od zpěváků. Zpěváci se nepřihlašují.</p>
+                        <button class="voice-btn" id="btn-teacher-login" style="width:100%; background: var(--primary); color: white;" onclick="loginTeacher()">Přihlásit přes Google</button>
                         <p id="teacher-auth-status" style="font-size: 0.8rem; margin-top: 8px; font-weight: 700;"></p>
                     </div>
 
@@ -2667,7 +2667,7 @@
                 <!-- Zprávy se načtou sem -->
             </div>
             <div style="display: flex; gap: 8px; margin-top: 10px; border-top: 1px solid var(--card-border); padding-top: 10px;">
-                <input type="text" id="anon-message-input" class="form-input" style="margin:0; flex:1;" placeholder="Napište vzkaz..." onkeydown="if(event.key==='Enter') sendAnonymousMessage()">
+                <input type="text" id="anon-message-input" maxlength="1000" class="form-input" style="margin:0; flex:1;" placeholder="Napište vzkaz..." onkeydown="if(event.key==='Enter') sendAnonymousMessage()">
                 <button class="btn-add-news" style="padding: 0 18px;" onclick="sendAnonymousMessage()">Odeslat</button>
             </div>
         </div>
@@ -2706,7 +2706,9 @@
         };
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
-        const messaging = firebase.messaging();
+        // Některé prohlížeče oznámení neumí, aplikace v nich ale musí běžet dál.
+        let messaging = null;
+        try { messaging = firebase.messaging(); } catch (err) { console.warn('Oznámení nejsou dostupná:', err); }
 
         // Povolení offline perzistence pro Firestore
         db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
@@ -2714,7 +2716,14 @@
         // === NASTAVENÍ SUPABASE STORAGE ===
         const SUPABASE_URL = 'https://ttjrhzzbnvgswfhuptck.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR0anJoenpibnZnc3dmaHVwdGNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1MDg0MjIsImV4cCI6MjExMDA4NDQyMn0.K9LMRV2np860uhbqydshNpXwbRl0SceqD65vLD6AChs';
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        // Učitel se Supabase prokazuje svým přihlášením z Firebase, ostatní jen čtou veřejné soubory.
+        const auth = firebase.auth();
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            accessToken: async () => {
+                const user = auth.currentUser;
+                return user && !user.isAnonymous ? user.getIdToken() : null;
+            }
+        });
 
         const VAPID_KEY = "BMmDJrrFng4Ajjz6y0_gM03YfvgYc-dq87PXufyyMecMA5J-MjzVXE0T-Osnk-AToh5tEAdppByFdNScGSKvNcI";
         const OFFLINE_MEDIA_CACHE = 'zdaracek-offline-media-v1';
@@ -2838,14 +2847,21 @@
             document.getElementById('custom-dialog-modal').classList.remove('active');
         }
 
-        // === ANONYMNÍ ID ZAŘÍZENÍ PRO STATISTIKU SEMAFORU ===
-        function getAnonymousDeviceId() {
-            let id = localStorage.getItem('sbor_anon_device_id');
-            if (!id) {
-                id = 'anon_' + Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
-                localStorage.setItem('sbor_anon_device_id', id);
+        // === PŘIHLÁŠENÍ ===
+        // Kdo je učitel, rozhodují pravidla databáze. Značka v telefonu jen řídí, která tlačítka se ukážou.
+        const authReady = new Promise(resolve => {
+            const stop = auth.onAuthStateChanged(user => { stop(); resolve(user); });
+        });
+
+        // Zpěvák dostane na pozadí náhodné číslo bez jména, až když ho poprvé potřebuje.
+        let anonymousSignIn = null;
+        async function ensureUser() {
+            await authReady;
+            if (auth.currentUser) return auth.currentUser;
+            if (!anonymousSignIn) {
+                anonymousSignIn = auth.signInAnonymously().finally(() => { anonymousSignIn = null; });
             }
-            return id;
+            return (await anonymousSignIn).user;
         }
 
         if ('serviceWorker' in navigator) {
@@ -2868,6 +2884,7 @@
             initTheme();
             loadProfileData();
             initTeacherState();
+            verifyTeacherOnStart();
             initSettingsToggles();
             initPianoKeyboard();
 
@@ -3008,12 +3025,13 @@
             localStorage.setItem('sbor_gamification_data', JSON.stringify(data));
             // >>> Konec doplnění <<<
 
-            const anonId = getAnonymousDeviceId();
-            db.collection('song_mastery_stats').doc(`${songId}_${anonId}`).set({
-                songId: songId,
-                level: level,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }).catch(() => {});
+            ensureUser().then(user =>
+                db.collection('song_mastery_stats').doc(`${songId}_${user.uid}`).set({
+                    songId: songId,
+                    level: level,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                })
+            ).catch(err => console.warn('Semafor se neodeslal:', err));
         }
 
         function listenToMasteryStats() {
@@ -3739,34 +3757,75 @@
             URL.revokeObjectURL(url);
         }
 
-        function verifyTeacherPassword() {
-            triggerHaptic('medium');
-            const pwd = document.getElementById('input-teacher-password').value.trim();
-            const status = document.getElementById('teacher-auth-status');
-            
-            if (pwd === 'html') {
-                localStorage.setItem('sbor_is_teacher', 'true');
-                status.style.color = '#34c759';
-                status.innerText = 'Přihlášen jako učitel';
-                initTeacherState();
-                renderNewsList();
-                renderSongs();
-                renderRhythms();
-            } else {
-                status.style.color = '#ff3b30';
-                status.innerText = 'Špatné heslo';
-            }
-        }
-
-        function logoutTeacher() {
-            triggerHaptic('medium');
-            localStorage.setItem('sbor_is_teacher', 'false');
-            document.getElementById('input-teacher-password').value = '';
-            document.getElementById('teacher-auth-status').innerText = '';
+        function setTeacher(isTeacher) {
+            localStorage.setItem('sbor_is_teacher', isTeacher ? 'true' : 'false');
             initTeacherState();
             renderNewsList();
             renderSongs();
             renderRhythms();
+        }
+
+        // Dokument čtou podle pravidel jen učitelé, takže úspěšné čtení znamená učitelský přístup.
+        async function hasTeacherAccess() {
+            try {
+                await db.collection('teacher_check').doc('me').get({ source: 'server' });
+                return true;
+            } catch (err) {
+                if (err.code === 'permission-denied') return false;
+                throw err;
+            }
+        }
+
+        async function loginTeacher() {
+            triggerHaptic('medium');
+            const status = document.getElementById('teacher-auth-status');
+            const btn = document.getElementById('btn-teacher-login');
+            status.innerText = '';
+            btn.disabled = true;
+            try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await auth.signInWithPopup(provider);
+                if (await hasTeacherAccess()) {
+                    setTeacher(true);
+                } else {
+                    await auth.signOut();
+                    setTeacher(false);
+                    status.style.color = '#ff3b30';
+                    status.innerText = 'Tento účet nemá učitelský přístup.';
+                }
+            } catch (err) {
+                console.warn('Přihlášení učitele:', err);
+                if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+                status.style.color = '#ff3b30';
+                status.innerText = err.code === 'auth/popup-blocked'
+                    ? 'Prohlížeč zablokoval přihlašovací okno. Povol ho a zkus to znovu.'
+                    : translateErrorToCzech(err);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function logoutTeacher() {
+            triggerHaptic('medium');
+            if (teacherChatsUnsubscribe) { teacherChatsUnsubscribe(); teacherChatsUnsubscribe = null; }
+            document.getElementById('anon-conversations-container').innerHTML = '';
+            await auth.signOut();
+            setTeacher(false);
+        }
+
+        // Po otevření aplikace ověříme, že učitelský přístup pořád platí. Bez internetu necháme poslední stav.
+        async function verifyTeacherOnStart() {
+            const user = await authReady;
+            if (!user || user.isAnonymous) {
+                if (localStorage.getItem('sbor_is_teacher') === 'true') setTeacher(false);
+                return;
+            }
+            try {
+                setTeacher(await hasTeacherAccess());
+            } catch (err) {
+                console.warn('Učitelský přístup se nepodařilo ověřit:', err);
+            }
         }
 
         function initTeacherState() {
@@ -5063,7 +5122,7 @@ function openInsertSongLinkModal() {
         }
 
         async function registerPushNotifications() {
-            if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+            if (!messaging || !('Notification' in window) || !('serviceWorker' in navigator)) return;
 
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
@@ -5082,6 +5141,7 @@ function openInsertSongLinkModal() {
                     });
 
                     if (token) {
+                        await ensureUser();
                         await db.collection('fcm_tokens').doc(token).set({
                             token: token,
                             voice: localStorage.getItem('sbor_user_voice') || 'Neznámý',
@@ -5165,8 +5225,9 @@ function openInsertSongLinkModal() {
         }
 let activeChatDeviceId = null;
 let chatUnsubscribe = null;
+let teacherChatsUnsubscribe = null;
 
-function openAnonymousChatModal() {
+async function openAnonymousChatModal() {
     triggerHaptic('light');
     const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
     
@@ -5183,8 +5244,14 @@ function openAnonymousChatModal() {
         document.getElementById('anon-chat-messages-view').style.display = 'flex';
         document.getElementById('anon-chat-back-btn').style.display = 'none';
         document.getElementById('anon-chat-modal-title').innerText = 'Soukromý vzkaz učiteli';
-        activeChatDeviceId = getAnonymousDeviceId();
-        listenToChatMessages(activeChatDeviceId);
+        activeChatDeviceId = null;
+        document.getElementById('anon-messages-scroll-area').innerHTML = '';
+        try {
+            activeChatDeviceId = (await ensureUser()).uid;
+            listenToChatMessages(activeChatDeviceId);
+        } catch (err) {
+            showAppAlert(translateErrorToCzech(err), 'Vzkazy');
+        }
     }
 }
 
@@ -5195,7 +5262,8 @@ function closeAnonymousChatModal() {
 }
 
 function loadTeacherConversations() {
-    db.collection('anonymous_chats').orderBy('lastUpdated', 'desc').onSnapshot(snapshot => {
+    if (teacherChatsUnsubscribe) teacherChatsUnsubscribe();
+    teacherChatsUnsubscribe = db.collection('anonymous_chats').orderBy('lastUpdated', 'desc').onSnapshot(snapshot => {
         const container = document.getElementById('anon-conversations-container');
         container.innerHTML = '';
 
@@ -5209,21 +5277,24 @@ function loadTeacherConversations() {
             const data = doc.data();
             const devId = doc.id;
             const lastMsg = data.lastMessage || 'Nová konverzace';
+            const label = `Anonym #${index}`;
             
             const item = document.createElement('div');
             item.className = 'chat-conv-item';
             item.innerHTML = `
                 <div>
-                    <div style="font-weight: 700; color: var(--primary);">Anonym #${index}</div>
-                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">${lastMsg}</div>
+                    <div style="font-weight: 700; color: var(--primary);">${label}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" data-last-message></div>
                 </div>
                 <div style="font-size: 0.75rem; color: var(--text-muted);">Zobrazit →</div>
             `;
-            item.onclick = () => openTeacherChatRoom(devId, `Anonym #${index}`);
+            // Text od zpěváka vkládáme jako prostý text, nikdy jako HTML
+            item.querySelector('[data-last-message]').textContent = lastMsg;
+            item.onclick = () => openTeacherChatRoom(devId, label);
             container.appendChild(item);
             index++;
         });
-    });
+    }, err => showAppAlert(translateErrorToCzech(err), 'Vzkazy'));
 }
 
 function openTeacherChatRoom(deviceId, title) {
@@ -5275,7 +5346,7 @@ function listenToChatMessages(deviceId) {
         });
 
         scrollArea.scrollTop = scrollArea.scrollHeight;
-    });
+    }, err => showAppAlert(translateErrorToCzech(err), 'Vzkazy'));
 }
 
     async function sendAnonymousMessage() {
@@ -5312,6 +5383,7 @@ function listenToChatMessages(deviceId) {
                 }, { merge: true });
             });
         } catch (err) {
+            input.value = text; // vzkaz se neztratí
             showAppAlert(translateErrorToCzech(err), 'Chyba odeslání');
         }
     }
