@@ -659,6 +659,9 @@
             100% { transform: scale(1); }
         }
 
+        /* Místo pod obsahem, aby ho nezakrylo tlačítko Vzkaz sbormistrům */
+        .tab-content { padding-bottom: 64px; }
+
         /* Klavír a metronom v kartě Cvičení */
         .piano-wrapper {
             display: flex;
@@ -1926,7 +1929,8 @@
         <!-- ZÁLOŽKA 1: CVIČENÍ (LADIČKA, KLAVÍR, CHYTRÝ METRONOM A RYTMS) -->
         <div id="tab-cviceni" class="tab-content">
             <div class="aktuality-header">
-                <h2 style="font-size: 1.2rem; font-weight: 800;">Pěvecké cvičení</h2>
+                <h2 style="font-size: 1.2rem; font-weight: 800;">Ladička a rytmy</h2>
+                <button class="tool-btn" style="padding: 6px 12px;" onclick="switchTab('nastaveni'); document.getElementById('nav-btn-settings')?.classList.add('active')">← Nastavení</button>
             </div>
 
             <div class="grid">
@@ -2112,6 +2116,13 @@
                     <button class="voice-btn" style="width:100%; margin-top:12px;" onclick="openWelcomeModal()">Upravit profil</button>
                 </div>
 
+                <!-- Ladička a rytmy (dříve karta Cvičení ve spodní liště) -->
+                <div class="card glass">
+                    <h3 style="padding-right:0;">Ladička a rytmy</h3>
+                    <p style="font-size: 0.85rem;">Klavír, ladička, metronom a rytmická cvičení.</p>
+                    <button class="voice-btn" style="width:100%; margin-top:12px;" onclick="switchTab('cviceni')">Otevřít ladičku a rytmy</button>
+                </div>
+
                 <!-- Přepínač Diamantového motivu v Nastavení -->
                 <div class="card glass" id="vip-theme-settings-card" style="display: none;">
                     <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -2265,13 +2276,9 @@
         <button class="btn-submit" style="max-width: 240px;" onclick="stopLiveDockEditing()">Hotovo</button>
     </div>
 
-    <!-- Hlavní spodní dock (Cvičení – Audio – Aktuality – Kalendář – Nastavení) -->
+    <!-- Hlavní spodní dock (Audio – Aktuality – Kalendář – Nastavení) -->
     <div class="nav-dock-wrapper" id="main-nav-dock-wrapper">
         <div class="nav-dock">
-            <button class="nav-item" id="nav-btn-practice" onclick="switchTab('cviceni', event)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-                <span>Cvičení</span>
-            </button>
             <button class="nav-item" id="nav-btn-audio" onclick="switchTab('audio', event)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
                 <span>Audio</span>
@@ -2527,6 +2534,17 @@
             </div>
             <h3 id="modal-news-title" style="font-size: 1.3rem; margin-bottom: 14px; padding-right: 110px;">Titulek</h3>
             <div id="modal-news-text">Text aktuality...</div>
+
+            <!-- Dotazy pod aktualitou -->
+            <div id="news-questions" style="display:none; margin-top: 22px; border-top: 1px solid var(--card-border); padding-top: 16px;">
+                <h4 style="font-size: 1rem; margin-bottom: 4px;">💬 Dotazy k akci</h4>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Na co se chceš zeptat? Odpověď uvidí všichni. Soukromé věci piš sbormistrům do vzkazu.</p>
+                <div id="news-questions-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom: 12px;"></div>
+                <div style="display:flex; gap:8px;">
+                    <textarea id="news-question-input" maxlength="500" rows="1" class="form-input" style="margin:0; flex:1; resize:none; min-height:44px; max-height:120px;" placeholder="Napiš dotaz..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+                    <button class="btn-add-news" style="padding: 0 16px;" onclick="sendNewsQuestion()">Odeslat</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -2657,26 +2675,32 @@
 
         <!-- Učitelský seznam konverzací -->
         <div id="anon-teacher-list-view" style="flex: 1; overflow-y: auto; display: none;">
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Seznam anonymních vzkazů od žáků:</p>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Anonymní vzkazy od zpěváků (vidíte je jen vy sbormistři):</p>
             <div id="anon-conversations-container"></div>
         </div>
         
         <!-- Samotné okno chatu (zprávy + vstup) -->
         <div id="anon-chat-messages-view" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+            <div id="anon-chat-intro" style="display:none; background: rgba(127,127,127,0.08); border-radius: 14px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 6px;">
+                ✉️ <b>Tady můžeš napsat sbormistrům</b>: dotaz, omluvu, nápad nebo cokoliv, co tě trápí.<br>
+                🔒 Vzkaz uvidí <b>jen sbormistři</b>, ostatní děti ne.<br>
+                🙈 Vzkaz je <b>anonymní</b>. Když chceš, aby věděli, kdo píše, podepiš se.
+            </div>
             <div id="anon-messages-scroll-area" style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
                 <!-- Zprávy se načtou sem -->
             </div>
             <div style="display: flex; gap: 8px; margin-top: 10px; border-top: 1px solid var(--card-border); padding-top: 10px;">
-                <input type="text" id="anon-message-input" maxlength="1000" class="form-input" style="margin:0; flex:1;" placeholder="Napište vzkaz..." onkeydown="if(event.key==='Enter') sendAnonymousMessage()">
+                <input type="text" id="anon-message-input" maxlength="1000" class="form-input" style="margin:0; flex:1;" placeholder="Napiš vzkaz..." onkeydown="if(event.key==='Enter') sendAnonymousMessage()">
                 <button class="btn-add-news" style="padding: 0 18px;" onclick="sendAnonymousMessage()">Odeslat</button>
             </div>
         </div>
     </div>
 </div>
 <!-- Plovoucí chatová bublina (přilepená vpravo dole nad spodní lištou) -->
-        <div id="anon-chat-float-btn" onclick="openAnonymousChatModal()" style="position: fixed; bottom: 85px; right: 20px; width: 56px; height: 56px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px var(--primary-glow); cursor: pointer; z-index: 1060; transition: transform 0.3s ease;">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <div id="anon-chat-badge" style="position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; background: #ff3b30; border-radius: 50%; border: 2px solid #fff; display: none;"></div>
+        <div id="anon-chat-float-btn" onclick="openAnonymousChatModal()" title="Soukromý vzkaz sbormistrům" style="position: fixed; bottom: 85px; right: 16px; height: 48px; padding: 0 18px 0 14px; gap: 8px; background: var(--primary); color: white; border-radius: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px var(--primary-glow); cursor: pointer; z-index: 1060; transition: transform 0.3s ease; font-weight: 700; font-size: 0.88rem; white-space: nowrap;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <span id="anon-chat-float-label">Vzkaz sbormistrům</span>
+            <div id="anon-chat-badge" style="position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; background: #ff3b30; border-radius: 50%; border: 2px solid #fff; display: none;"></div>
         </div>
 <!-- Modální okno: Síň slávy – Odznaky -->
 <div id="badges-modal" class="modal-overlay">
@@ -2891,6 +2915,7 @@
             loadCachedDataImmediately();
 
             listenToNews();
+            listenToQuestionCounts();
             listenToSongs();
             listenToMasteryStats();
             listenToRhythms();
@@ -3507,7 +3532,144 @@
             renderNewsList();
         }
 
+        // === DOTAZY POD AKTUALITOU ===
+        let newsQuestionCounts = {};
+        let newsQuestionsUnsub = null;
+        let newsQuestionsNewsId = null;
+        let newsQuestionsList = [];
+        let newsQuestionLastSend = 0;
+
+        function escapeQuestionText(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        function listenToQuestionCounts() {
+            ensureUser().then(() => {
+                db.collectionGroup('questions').limit(300).onSnapshot(snapshot => {
+                    const counts = {};
+                    snapshot.forEach(doc => {
+                        const newsId = doc.ref.parent.parent ? doc.ref.parent.parent.id : null;
+                        if (newsId) counts[newsId] = (counts[newsId] || 0) + 1;
+                    });
+                    newsQuestionCounts = counts;
+                    if (typeof renderNewsList === 'function' && document.getElementById('news-grid-container')) renderNewsList();
+                }, () => {});
+            }).catch(() => {});
+        }
+
+        function showNewsQuestions(newsId) {
+            const box = document.getElementById('news-questions');
+            if (newsQuestionsUnsub) { newsQuestionsUnsub(); newsQuestionsUnsub = null; }
+            newsQuestionsNewsId = newsId;
+            if (!box) return;
+            if (!newsId) { box.style.display = 'none'; return; }
+            box.style.display = 'block';
+            const list = document.getElementById('news-questions-list');
+            list.innerHTML = '<p style="font-size:0.85rem; color: var(--text-muted);">Načítám dotazy...</p>';
+            ensureUser().then(() => {
+                if (newsQuestionsNewsId !== newsId) return;
+                newsQuestionsUnsub = db.collection('news').doc(newsId).collection('questions').orderBy('createdAt', 'asc').limit(200)
+                    .onSnapshot(snapshot => {
+                        newsQuestionsList = [];
+                        snapshot.forEach(doc => newsQuestionsList.push({ id: doc.id, ...doc.data({ serverTimestamps: 'estimate' }) }));
+                        renderNewsQuestions();
+                    }, () => {
+                        list.innerHTML = `<p style="font-size:0.85rem; color: var(--text-muted);">${navigator.onLine ? 'Dotazy se nepodařilo načíst.' : 'Dotazy potřebují internet.'}</p>`;
+                    });
+            }).catch(() => {});
+        }
+
+        function renderNewsQuestions() {
+            const list = document.getElementById('news-questions-list');
+            if (!list) return;
+            const myUid = auth.currentUser ? auth.currentUser.uid : '';
+            const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
+            if (newsQuestionsList.length === 0) {
+                list.innerHTML = '<p style="font-size:0.85rem; color: var(--text-muted);">Zatím žádný dotaz.</p>';
+                return;
+            }
+            list.innerHTML = newsQuestionsList.map(q => {
+                const mine = q.uid === myUid;
+                const date = q.createdAt && q.createdAt.toDate ? q.createdAt.toDate() : new Date();
+                const time = date.toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const who = q.teacher
+                    ? `<b style="color: var(--primary);">${escapeQuestionText(q.name)}</b> <span style="font-size:0.68rem; background: var(--primary); color:#fff; border-radius:8px; padding:1px 6px;">sbormistr</span>`
+                    : `<b>${escapeQuestionText(q.name)}</b>${q.voice ? ` <span style="color: var(--text-muted);">· ${escapeQuestionText(q.voice)}</span>` : ''}`;
+                const actions = [];
+                if (mine || isTeacher) actions.push(`<button class="btn-news-action btn-news-delete" style="width:26px; height:26px;" title="Smazat" onclick="deleteNewsQuestion('${q.id}')">🗑</button>`);
+                if (isTeacher && !mine && !q.teacher) actions.push(`<button class="btn-news-action" style="width:26px; height:26px;" title="Zakázat tomuto telefonu psát dotazy" onclick="blockQuestionAuthor('${q.id}')">🚫</button>`);
+                return `
+                    <div style="padding: 10px 12px; border-radius: 14px; background: ${q.teacher ? 'var(--primary-glow, rgba(130,34,45,0.08))' : 'rgba(127,127,127,0.08)'}; ${q.teacher ? 'border: 1px solid var(--primary);' : ''}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.78rem; margin-bottom:3px;">
+                            <span>${who}</span>
+                            <span style="display:flex; gap:4px; align-items:center; color: var(--text-muted); white-space:nowrap;">${time} ${actions.join('')}</span>
+                        </div>
+                        <div style="font-size:0.92rem; white-space: pre-wrap; overflow-wrap:anywhere;">${escapeQuestionText(q.text)}</div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function sendNewsQuestion() {
+            const newsId = newsQuestionsNewsId;
+            const input = document.getElementById('news-question-input');
+            const text = input.value.trim();
+            if (!text || !newsId) return;
+            const name = (localStorage.getItem('sbor_user_name') || '').trim();
+            if (!name) { showAppAlert('Nejdřív si v Nastavení vyplň jméno.'); return; }
+            if (Date.now() - newsQuestionLastSend < 5000) { showAppAlert('Pomaleji 🙂 Další dotaz můžeš poslat za pár vteřin.'); return; }
+            triggerHaptic('medium');
+            try {
+                const user = await ensureUser();
+                const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true' && await hasTeacherAccess();
+                const q = {
+                    uid: user.uid,
+                    name: name.slice(0, 40),
+                    voice: (localStorage.getItem('sbor_user_voice') || '').slice(0, 20),
+                    text: text.slice(0, 500),
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                if (isTeacher) q.teacher = true;
+                newsQuestionLastSend = Date.now();
+                input.value = '';
+                input.style.height = 'auto';
+                await db.collection('news').doc(newsId).collection('questions').add(q);
+            } catch (e) {
+                input.value = text;
+                if (e && e.code === 'permission-denied') showAppAlert('Teď nemůžeš psát dotazy. Kdyby to byla chyba, řekni to sbormistrům.', 'Nejde to');
+                else showAppAlert(translateErrorToCzech(e), 'Nepovedlo se');
+            }
+        }
+
+        function deleteNewsQuestion(id) {
+            const newsId = newsQuestionsNewsId;
+            showAppConfirm('Opravdu smazat tento dotaz?', async () => {
+                try { await db.collection('news').doc(newsId).collection('questions').doc(id).delete(); }
+                catch (e) { showAppAlert(translateErrorToCzech(e), 'Nepovedlo se'); }
+            });
+        }
+
+        function blockQuestionAuthor(id) {
+            const newsId = newsQuestionsNewsId;
+            const q = newsQuestionsList.find(x => x.id === id);
+            if (!q) return;
+            showAppConfirm(`Zakázat psaní dotazů telefonu, ze kterého psal(a) „${q.name}“? Tento dotaz se smaže.`, async () => {
+                try {
+                    await db.collection('question_blocked').doc(q.uid).set({ name: q.name, blockedAt: firebase.firestore.FieldValue.serverTimestamp() });
+                    await db.collection('news').doc(newsId).collection('questions').doc(id).delete();
+                    showAppAlert('Hotovo. Z tohoto telefonu už dotazy nepůjdou napsat.', 'Zablokováno');
+                } catch (e) { showAppAlert(translateErrorToCzech(e), 'Nepovedlo se'); }
+            });
+        }
+
+        function updateAnonChatButtonLabel() {
+            const label = document.getElementById('anon-chat-float-label');
+            if (label) label.innerText = localStorage.getItem('sbor_is_teacher') === 'true' ? 'Vzkazy od zpěváků' : 'Vzkaz sbormistrům';
+        }
+
         function renderNewsList() {
+            updateAnonChatButtonLabel();
             const newsContainer = document.getElementById('news-grid-container');
             newsContainer.innerHTML = '';
 
@@ -3556,6 +3718,7 @@
                     <span class="date">${item.tag || 'AKTUALITA'} ${item.eventDate ? '• ' + item.eventDate : ''}</span>
                     <h3>${item.title}</h3>
                     <p>${item.shortDesc}</p>
+                    ${newsQuestionCounts[item.id] ? `<span style="display:inline-block; margin-top:8px; font-size:0.78rem; color: var(--primary); font-weight:700;">💬 ${newsQuestionCounts[item.id]} ${newsQuestionCounts[item.id] === 1 ? 'dotaz' : (newsQuestionCounts[item.id] < 5 ? 'dotazy' : 'dotazů')}</span>` : ''}
                 `;
 
                 card.onclick = (e) => {
@@ -3714,7 +3877,7 @@
                     cell.classList.add('has-event');
                     cell.onclick = () => {
                         const ev = eventDatesMap[day][0];
-                        openNewsModal(ev.title, ev.fullDesc || ev.shortDesc, ev.mapLink);
+                        openNewsModalFromObj(ev);
                     };
                 }
 
@@ -3736,7 +3899,7 @@
                             <h3>${item.title}</h3>
                             <p>${item.shortDesc}</p>
                         `;
-                        card.onclick = () => openNewsModal(item.title, item.fullDesc || item.shortDesc, item.mapLink);
+                        card.onclick = () => openNewsModalFromObj(item);
                         eventsContainer.appendChild(card);
                     });
                 }
@@ -4395,11 +4558,13 @@ function openInsertSongLinkModal() {
                 finalContent += buildGoogleMapEmbedHTML(mapLink);
             }
             document.getElementById('modal-news-text').innerHTML = finalContent;
+            showNewsQuestions(null);
             document.getElementById('news-modal').classList.add('active');
         }
 
         function closeNewsModal() {
             triggerHaptic('light');
+            showNewsQuestions(null);
             document.getElementById('news-modal').classList.remove('active');
         }
 
@@ -5244,6 +5409,7 @@ function openInsertSongLinkModal() {
             if (calBtn) {
                 calBtn.style.display = item.eventDate ? 'flex' : 'none';
             }
+            showNewsQuestions(item.id || null);
 
             document.getElementById('news-modal').classList.add('active');
         }
@@ -5278,13 +5444,15 @@ async function openAnonymousChatModal() {
         document.getElementById('anon-teacher-list-view').style.display = 'block';
         document.getElementById('anon-chat-messages-view').style.display = 'none';
         document.getElementById('anon-chat-back-btn').style.display = 'none';
-        document.getElementById('anon-chat-modal-title').innerText = 'Anonymní vzkazy (Učitel)';
+        document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy od zpěváků';
+        document.getElementById('anon-chat-intro').style.display = 'none';
         loadTeacherConversations();
     } else {
         document.getElementById('anon-teacher-list-view').style.display = 'none';
         document.getElementById('anon-chat-messages-view').style.display = 'flex';
         document.getElementById('anon-chat-back-btn').style.display = 'none';
-        document.getElementById('anon-chat-modal-title').innerText = 'Soukromý vzkaz učiteli';
+        document.getElementById('anon-chat-modal-title').innerText = 'Vzkaz sbormistrům';
+        document.getElementById('anon-chat-intro').style.display = 'block';
         activeChatDeviceId = null;
         document.getElementById('anon-messages-scroll-area').innerHTML = '';
         try {
@@ -5355,7 +5523,7 @@ function backToAnonChatList() {
     document.getElementById('anon-teacher-list-view').style.display = 'block';
     document.getElementById('anon-chat-messages-view').style.display = 'none';
     document.getElementById('anon-chat-back-btn').style.display = 'none';
-    document.getElementById('anon-chat-modal-title').innerText = 'Anonymní vzkazy (Učitel)';
+    document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy od zpěváků';
 }
 
 function listenToChatMessages(deviceId) {
@@ -5517,7 +5685,7 @@ function listenToChatMessages(deviceId) {
         container.scrollLeft = container.scrollWidth;
     }
     function getDefaultDockTabs() {
-        return ['cviceni', 'audio', 'aktuality', 'kalendar', 'nastaveni'];
+        return ['audio', 'aktuality', 'kalendar', 'nastaveni'];
     }
 
     function getStoredDockTabs() {
@@ -5529,20 +5697,20 @@ function listenToChatMessages(deviceId) {
     }
     // === EDITOR DOCKU (CHYŤ A PŘESUŇ) ===
     const DOCK_ITEMS_CONFIG = {
-        cviceni: { id: 'cviceni', btnId: 'nav-btn-practice', label: 'Cvičení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>` },
         audio: { id: 'audio', btnId: 'nav-btn-audio', label: 'Audio', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>` },
         aktuality: { id: 'aktuality', btnId: 'nav-btn-news', label: 'Aktuality', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>` },
         kalendar: { id: 'kalendar', btnId: 'nav-btn-calendar', label: 'Kalendář', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>` },
         nastaveni: { id: 'nastaveni', btnId: 'nav-btn-settings', label: 'Nastavení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>` }
     };
 
-    let activeDockOrder = ['cviceni', 'audio', 'aktuality', 'kalendar', 'nastaveni'];
+    let activeDockOrder = ['audio', 'aktuality', 'kalendar', 'nastaveni'];
     let isEditingDock = false;
 
     function loadSavedDockOrder() {
         try {
             const saved = JSON.parse(localStorage.getItem('sbor_dock_order'));
-            if (Array.isArray(saved) && saved.includes('nastaveni')) activeDockOrder = saved;
+            // Karta Cvičení se přesunula do Nastavení
+            if (Array.isArray(saved) && saved.includes('nastaveni')) activeDockOrder = saved.filter(id => DOCK_ITEMS_CONFIG[id]);
         } catch (e) {}
         renderRealDock();
     }
