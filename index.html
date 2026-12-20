@@ -2952,6 +2952,7 @@
                 const urlsToCache = new Set();
 
                 globalSongsList.forEach(song => {
+                    if (song.hidden) return;
                     if (song.pdf) urlsToCache.add(song.pdf);
                     if (song.voices) {
                         Object.values(song.voices).forEach(u => { if (u) urlsToCache.add(u); });
@@ -3085,6 +3086,7 @@
                         voices: data.voices || {},
                         accompaniments: data.accompaniments || null,
                         pdf: data.pdf || '',
+                        hidden: data.hidden === true,
                         playCount: typeof data.playCount === 'number' ? data.playCount : 0,
                         createdAtMs: data.timestamp && data.timestamp.toMillis ? data.timestamp.toMillis() : Date.now()
                     });
@@ -3104,7 +3106,8 @@
             container.innerHTML = '';
 
             const masteryMap = getMasteryMap();
-            let filtered = globalSongsList.filter(s => s.title.toLowerCase().includes(filter));
+            const canSeeHidden = localStorage.getItem('sbor_is_teacher') === 'true';
+            let filtered = globalSongsList.filter(s => s.title.toLowerCase().includes(filter) && (canSeeHidden || !s.hidden));
 
             filtered.sort((a, b) => {
                 if (sortMode === 'alpha') {
@@ -3130,9 +3133,15 @@
             filtered.forEach(song => {
                 const card = document.createElement('div');
                 card.className = 'card glass song-card';
+                if (song.hidden) card.style.opacity = '0.5';
                 const currentLevel = masteryMap[song.id] || 0;
 
                 const teacherBtnsHTML = isTeacher ? `
+                    <button class="btn-news-action" onclick="toggleSongHidden('${song.id}', event)" title="${song.hidden ? 'Zase ukázat dětem' : 'Skrýt před dětmi (nic se nesmaže)'}">
+                        ${song.hidden
+                            ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+                            : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'}
+                    </button>
                     <button class="btn-news-action" onclick="openSongEditorModalForEdit('${song.id}', event)" title="Upravit písničku">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     </button>
@@ -3170,7 +3179,7 @@
                     <div class="song-card-main">
                         <div class="song-info">
                             <h3>${song.title}</h3>
-                            <span>${song.note ? 'Poznámka učitele • ' : ''}Nahrávky a noty</span>
+                            <span>${song.hidden ? '🙈 Skryto před dětmi • ' : ''}${song.note ? 'Poznámka učitele • ' : ''}Nahrávky a noty</span>
                         </div>
                         <div class="mastery-pills" onclick="event.stopPropagation()" title="Označ jak písničku umíš">
                             <div class="mastery-dot red ${currentLevel === 1 ? 'active' : ''}" onclick="setSongMastery('${song.id}', 1, event)" title="Vůbec neumím"></div>
@@ -3400,6 +3409,19 @@
             } finally {
                 submitBtn.innerText = 'Uložit písničku';
                 submitBtn.disabled = false;
+            }
+        }
+
+        async function toggleSongHidden(songId, event) {
+            if (event) event.stopPropagation();
+            triggerHaptic('light');
+            const song = globalSongsList.find(s => s.id === songId);
+            if (!song) return;
+            try {
+                await db.collection('songs').doc(songId).update({ hidden: !song.hidden });
+                showAppAlert(song.hidden ? 'Písnička je zase vidět pro děti.' : 'Písnička je skrytá. Děti ji neuvidí, ty ji tu máš dál a kdykoli ji zase ukážeš.', song.hidden ? 'Zobrazeno' : 'Skryto');
+            } catch (e) {
+                showAppAlert(translateErrorToCzech(e), 'Nepovedlo se');
             }
         }
 
@@ -4571,7 +4593,8 @@ function openInsertSongLinkModal() {
 
         function openSongByName(songName) {
             if (!songName) return;
-            const song = globalSongsList.find(s => s.title.toLowerCase().includes(songName.toLowerCase()));
+            const canSeeHidden = localStorage.getItem('sbor_is_teacher') === 'true';
+            const song = globalSongsList.find(s => s.title.toLowerCase().includes(songName.toLowerCase()) && (canSeeHidden || !s.hidden));
             if (song) {
                 closeNewsModal();
                 openSongModal(song);
