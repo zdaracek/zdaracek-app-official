@@ -2787,7 +2787,7 @@
             if (!navigator.onLine || lower.includes('network') || lower.includes('failed to fetch') || lower.includes('offline')) {
                 return 'Vypadá to, že nejsi připojený k internetu. Zkontroluj prosím Wi-Fi nebo mobilní data a zkus to znovu.';
             }
-            if (lower.includes('permission') || lower.includes('denied') || lower.includes('403') || lower.includes('unauthorized')) {
+            if (lower.includes('row-level security') || lower.includes('jwt') || lower.includes('permission') || lower.includes('denied') || lower.includes('403') || lower.includes('unauthorized')) {
                 return 'Nemáš oprávnění tuto akci provést nebo vypršelo přihlášení.';
             }
             if (lower.includes('payload') || lower.includes('too large') || lower.includes('413') || lower.includes('size')) {
@@ -3394,7 +3394,9 @@
 
                 closeSongEditorModal();
             } catch (err) {
-                showAppAlert(translateErrorToCzech(err), 'Chyba při ukládání písně');
+                console.error('Ukládání písně:', err);
+                // Učitel uvidí i původní hlášku, aby šla příčina dohledat
+                showAppAlert(`${translateErrorToCzech(err)} (${err.message || err})`, 'Chyba při ukládání písně');
             } finally {
                 submitBtn.innerText = 'Uložit písničku';
                 submitBtn.disabled = false;
