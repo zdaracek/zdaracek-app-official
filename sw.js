@@ -1,5 +1,5 @@
 // Při každé změně tohoto souboru nebo ikon zvyš číslo verze.
-const CACHE_NAME = 'zdaracek-v10';
+const CACHE_NAME = 'zdaracek-v11';
 // Sem si aplikace sama ukládá nahrávky a noty (viz index.html), nemazat.
 const MEDIA_CACHE = 'zdaracek-offline-media-v1';
 
@@ -133,6 +133,8 @@ self.addEventListener('fetch', (event) => {
 
   // Databáze, nahrávky, mapy, videa a ostatní weby jdou přímo přes internet a neukládají se.
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  // Nahrávky si do telefonu ukládá sama aplikace (MEDIA_CACHE), tady by se uložily podruhé.
+  if (url.pathname.startsWith(scope.pathname + 'nahravky/')) return;
 
   if (url.pathname === scope.pathname || url.pathname === scope.pathname + 'index.html') {
     event.respondWith(loadPage(event));
