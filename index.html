@@ -4550,7 +4550,7 @@ function openInsertSongLinkModal() {
                 if (voiceSrc) {
                     voiceContainer.innerHTML += createPlayerHTML(`${userVoice} (Tvůj part)`, voiceSrc);
                 } else {
-                    voiceContainer.innerHTML += `<p style="font-size:0.9rem; color:var(--text-muted);">Hlas pro ${userVoice} není k dispozici.</p>`;
+                    voiceContainer.innerHTML += `<p style="font-size:0.9rem; color:var(--text-muted);">${Object.values(voices).some(Boolean) ? `Hlas pro ${userVoice} není k dispozici.` : 'Nahrávka po hlasech tu není. Koukni do poznámky nahoře a do not.'}</p>`;
                 }
             }
 
