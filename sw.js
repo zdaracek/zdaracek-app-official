@@ -108,4 +108,3 @@ self.addEventListener('fetch', event => {
     );
   }
 });
-```[cite: 7]
