@@ -2321,10 +2321,10 @@
                 <button type="button" class="tool-btn" style="padding:12px;" onclick="document.getElementById('editor-map').value=''" title="Smazat mapu">Smazat</button>
             </div>
 
-            <label style="font-size: 0.75rem; font-weight: 700;">Hlavní nadpis</label>
+            <label style="font-size: 0.75rem; font-weight: 700;">Nadpis (povinný)</label>
             <input type="text" id="editor-title" class="form-input" placeholder="Nadpis...">
 
-            <label style="font-size: 0.75rem; font-weight: 700;">Stručný popis na kartě</label>
+            <label style="font-size: 0.75rem; font-weight: 700;">Stručný popis na kartě (nepovinné)</label>
             <input type="text" id="editor-short" class="form-input" placeholder="Stručný popis...">
 
             <!-- Společná lišta s tlačítky pro formátování -->
@@ -2342,13 +2342,13 @@
                 
                 <!-- KÓD (Plně funkční textarea vlevo) -->
                 <div id="editor-code-pane" style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
-                    <label style="font-size: 0.75rem; font-weight: 700; margin-bottom: 4px;">Surový HTML kód</label>
-                    <textarea id="editor-full-code" class="editor-textarea" style="width: 100%; height: 380px; resize: vertical;" placeholder="Sem piš HTML kód..."></textarea>
+                    <label style="font-size: 0.75rem; font-weight: 700; margin-bottom: 4px;">Podrobnosti (nepovinné)</label>
+                    <textarea id="editor-full-code" class="editor-textarea" style="width: 100%; height: 380px; resize: vertical;" placeholder="Piš normální text, ukáže se po rozkliknutí aktuality..."></textarea>
                 </div>
 
                 <!-- NÁHLED (Pouze čtecí vizuální div vpravo) -->
                 <div id="editor-preview-pane" style="flex: 1; display: flex; flex-direction: column; min-width: 0;">
-                    <label style="font-size: 0.75rem; font-weight: 700; margin-bottom: 4px;">Vizuální náhled (pouze pro čtení)</label>
+                    <label style="font-size: 0.75rem; font-weight: 700; margin-bottom: 4px;">Náhled</label>
                     <div id="editor-preview-render" style="width: 100%; height: 380px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-main); font-size: 0.95rem; overflow-y: auto; white-space: pre-line; box-sizing: border-box;"></div>
                 </div>
 
@@ -3682,7 +3682,7 @@
                     cell.classList.add('has-event');
                     cell.onclick = () => {
                         const ev = eventDatesMap[day][0];
-                        openNewsModal(ev.title, ev.fullDesc, ev.mapLink);
+                        openNewsModal(ev.title, ev.fullDesc || ev.shortDesc, ev.mapLink);
                     };
                 }
 
@@ -3700,7 +3700,7 @@
                             <h3>${item.title}</h3>
                             <p>${item.shortDesc}</p>
                         `;
-                        card.onclick = () => openNewsModal(item.title, item.fullDesc, item.mapLink);
+                        card.onclick = () => openNewsModal(item.title, item.fullDesc || item.shortDesc, item.mapLink);
                         eventsContainer.appendChild(card);
                     });
                 }
@@ -4279,8 +4279,8 @@ function openInsertSongLinkModal() {
             const fullDesc = document.getElementById('editor-full').value.trim();
             const mapLink = document.getElementById('editor-map').value.trim();
 
-            if (!title || !shortDesc || !fullDesc) {
-                showAppAlert('Vyplň prosím nadpis, stručný popis a detailní popis aktuality!');
+            if (!title) {
+                showAppAlert('Vyplň prosím nadpis aktuality.');
                 return;
             }
 
@@ -5192,7 +5192,7 @@ function openInsertSongLinkModal() {
             currentOpenedNewsItem = item;
             document.getElementById('modal-news-title').innerText = item.title;
             
-            let finalContent = item.fullDesc || '';
+            let finalContent = item.fullDesc || item.shortDesc || '';
             if (item.mapLink) {
                 finalContent += buildGoogleMapEmbedHTML(item.mapLink);
             }
