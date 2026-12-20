@@ -14,14 +14,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#6b1d2f">
 
-    <!-- Google Gen AI SDK -->
-    <script type="importmap">
-    {
-        "imports": {
-            "@google/genai": "https://esm.run/@google/genai"
-        }
-    }
-    </script>
 
     <!-- Firebase (Databáze pro aktuality, pořadí, statistiky a notifikace) -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -2308,12 +2300,6 @@
             </button>
             <h3 id="editor-modal-title" style="font-size: 1.2rem; margin-bottom: 12px; color: var(--primary);">Přidat novou aktualitu</h3>
             
-            <!-- AI ASISTENT V UČITELSKÉM PANELU -->
-            <div style="background: rgba(99, 102, 241, 0.08); border: 1px dashed var(--primary); padding: 12px; border-radius: 14px; margin-bottom: 14px;">
-                <label style="font-size: 0.78rem; font-weight: 700; color: var(--primary); margin-top: 0;">✨ AI Asistent pro formátování (zná i písně a mapy):</label>
-                <textarea id="ai-surovy-vstup" class="editor-textarea" style="height: 70px; margin-top: 6px; margin-bottom: 8px;" placeholder="Napiš poznámku, např. Zítra zkoušíme písničku ... v kulturním domě..."></textarea>
-                <button class="btn" type="button" style="background: var(--primary); color: white; border: none; padding: 9px 14px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; width: 100%; box-shadow: 0 4px 12px var(--primary-glow);" onclick="runAiAssistant(event)">✨ Vylepšit přes AI</button>
-            </div>
 
             <input type="hidden" id="editor-editing-id" value="">
 
@@ -3406,88 +3392,6 @@
             }, 'Smazat písničku');
         }
 
-        // === AI ASISTENT PRO AKTUALITY ===
-        async function runAiAssistant(event) {
-            triggerHaptic('medium');
-            const surovyVstup = document.getElementById('ai-surovy-vstup').value.trim();
-            if (!surovyVstup) {
-                showAppAlert('Nejprve napiš krátkou poznámku pro AI asistenta!');
-                return;
-            }
-
-            const btn = event.currentTarget;
-            const originalText = btn.innerText;
-            btn.innerText = 'AI tvoří aktualitu... ✨';
-            btn.disabled = true;
-
-            try {
-                const cast1 = "AQ.Ab8RN6LsrOy4bhdN";
-                const cast2 = "gwI5MpTKrhGJ";
-                const cast3 = "3FJNh_x6E50j-hXWYhMB3";
-
-                const { GoogleGenAI } = await import("@google/genai");
-                const ai = new GoogleGenAI({ apiKey: cast1 + cast2 + cast3 + "A" });
-
-                const seznamPisni = globalSongsList.map(s => s.title).join(', ') || 'žádné písně zatím nejsou';
-
-                const prompt = `Jsi rychlý asistent pro dětský sbor Žďáráček (běžné zkoušky jsou v pondělí a ve čtvrtek 16:00–17:30).
-Seznam písní v aplikaci: [${seznamPisni}].
-Zpracuj zadání učitele: "${surovyVstup}".
-
-Vrať odpověď PŘESNĚ v těchto 6 značkách (nic jiného nepřidávej):
-[NADPIS] Krátký výstižný nadpis
-[STITEK] Jednoslovná kategorie (např. ZKOUŠKA, KONCERT, SOUSTŘEDĚNÍ, INFO)
-[DATUM] POUZE datum DD.MM.YYYY (např. 15.12.2026), pokud v zadání datum není, nech úplně prázdné
-[MAPA] Pokud je v zadání místo konání nebo odkaz na mapu, napiš sem přesný název místa/města nebo URL odkaz pro Google Mapy, jinak nech prázdné
-[STRUCNY] Krátká jedna věta na kartu aktuality
-[DETAIL] Přehledný a přátelský HTML text pro zpěváky (používej <b style="color:var(--primary);">tučné</b>, odrážky •). Pokud učitel zmiňuje některou píseň ze seznamu nebo chce tlačítko na přehrání písně, vlož toto tlačítko: <button type="button" class="song-link-btn-inline" data-song-title="PŘESNÝ_NÁZEV_PÍSNĚ" onclick="openSongByName(this.getAttribute('data-song-title'))">Pustit: PŘESNÝ_NÁZEV_PÍSNĚ</button>`;
-
-                const response = await ai.models.generateContent({
-                    model: 'gemma-4-31b-it',
-                    contents: prompt,
-                });
-
-                const odpovedAI = response.text || '';
-
-                const nadpisMatch = odpovedAI.match(/\[NADPIS\]\s*([^\r\n]*)/);
-                const stitekMatch = odpovedAI.match(/\[STITEK\]\s*([^\r\n]*)/);
-                const rawDatumMatch = odpovedAI.match(/\[DATUM\]\s*([^\r\n]*)/);
-                const mapaMatch = odpovedAI.match(/\[MAPA\]\s*([^\r\n]*)/);
-                const strucnyMatch = odpovedAI.match(/\[STRUCNY\]\s*([^\r\n]*)/);
-                const detailMatch = odpovedAI.match(/\[DETAIL\]\s*([\s\S]*)/);
-
-                let datumValue = "";
-                if (rawDatumMatch && rawDatumMatch[1]) {
-                    const cleanText = rawDatumMatch[1].trim();
-                    const foundDate = cleanText.match(/\d{1,2}\.\d{1,2}\.\d{4}/);
-                    if (foundDate) datumValue = foundDate[0];
-                }
-
-                let mapaValue = "";
-                if (mapaMatch && mapaMatch[1]) {
-                    const cleanMap = mapaMatch[1].trim();
-                    if (!cleanMap.startsWith('[')) mapaValue = cleanMap;
-                }
-
-                if (nadpisMatch) document.getElementById('editor-title').value = nadpisMatch[1].trim();
-                if (stitekMatch) document.getElementById('editor-tag').value = stitekMatch[1].trim();
-                document.getElementById('editor-date').value = datumValue;
-                if (mapaValue) document.getElementById('editor-map').value = mapaValue;
-                if (strucnyMatch) document.getElementById('editor-short').value = strucnyMatch[1].trim();
-                if (detailMatch) {
-                    const parsedDetail = detailMatch[1].trim();
-                    document.getElementById('editor-full').value = parsedDetail;
-                    document.getElementById('editor-full-code').value = parsedDetail;
-                    autoResizeTextarea(document.getElementById('editor-full'));
-                }
-            } catch (err) {
-                showAppAlert(translateErrorToCzech(err), 'AI Asistent');
-            } finally {
-                btn.innerText = originalText;
-                btn.disabled = false;
-            }
-        }
-
         // === AKTUALITY S VODOROVNÝM FILTREM ŠTÍTKŮ ===
         function listenToNews() {
             db.collection("news").onSnapshot(snapshot => {
@@ -4110,7 +4014,6 @@ Vrať odpověď PŘESNĚ v těchto 6 značkách (nic jiného nepřidávej):
         function openEditorModalForNew() {
             triggerHaptic('light');
             document.getElementById('editor-modal-title').innerText = 'Přidat novou aktualitu';
-            document.getElementById('ai-surovy-vstup').value = '';
             document.getElementById('editor-editing-id').value = '';
             document.getElementById('editor-tag').value = 'AKTUALITA';
             document.getElementById('editor-date').value = '';
@@ -4131,7 +4034,6 @@ Vrať odpověď PŘESNĚ v těchto 6 značkách (nic jiného nepřidávej):
             if (!item) return;
 
             document.getElementById('editor-modal-title').innerText = 'Upravit aktualitu';
-            document.getElementById('ai-surovy-vstup').value = '';
             document.getElementById('editor-editing-id').value = item.id;
             document.getElementById('editor-tag').value = item.tag || 'AKTUALITA';
             document.getElementById('editor-date').value = item.eventDate || '';
