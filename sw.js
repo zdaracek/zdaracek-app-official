@@ -1,5 +1,5 @@
 // Při každé změně tohoto souboru nebo ikon zvyš číslo verze.
-const CACHE_NAME = 'zdaracek-v27';
+const CACHE_NAME = 'zdaracek-v28';
 // Sem si aplikace sama ukládá nahrávky a noty (viz index.html), nemazat.
 const MEDIA_CACHE = 'zdaracek-offline-media-v1';
 
