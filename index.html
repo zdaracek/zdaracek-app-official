@@ -5597,7 +5597,7 @@ function listenToChatMessages(deviceId) {
     chatUnsubscribe = db.collection('anonymous_chats').doc(deviceId).onSnapshot(doc => {
         scrollArea.innerHTML = '';
         if (!doc.exists) {
-            scrollArea.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-top:20px;">Napište první vzkaz...</p>';
+            scrollArea.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-top:20px;">Napiš první vzkaz...</p>';
             return;
         }
 
@@ -5605,7 +5605,7 @@ function listenToChatMessages(deviceId) {
         const messages = data.messages || [];
 
         if (messages.length === 0) {
-            scrollArea.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-top:20px;">Napište první vzkaz...</p>';
+            scrollArea.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-top:20px;">Napiš první vzkaz...</p>';
             return;
         }
 
