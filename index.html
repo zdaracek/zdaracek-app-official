@@ -2223,6 +2223,14 @@
 
                     <div id="teacher-options-wrapper" style="display:none; margin-top:15px; border-top: 1px dashed var(--card-border); padding-top: 15px;">
                         <p style="font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 10px;">Jsi přihlášen jako učitel</p>
+                        <div id="usage-stats-box" style="background: rgba(127,127,127,0.08); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                                <b style="font-size:0.95rem;">Kdo appku používá</b>
+                                <button class="tool-btn" style="padding:4px 10px; font-size:0.75rem;" onclick="loadUsageStats()">Obnovit</button>
+                            </div>
+                            <div id="usage-stats-content" style="font-size:0.88rem; line-height:1.6;">Načítám...</div>
+                            <p style="font-size:0.72rem; color: var(--text-muted); margin-top:6px;">Anonymně, počítají se telefony zpěváků a rodičů (bez sbormistrů).</p>
+                        </div>
                         <button class="voice-btn" style="width:100%; background: rgba(255, 59, 48, 0.15); color: #ff3b30; border-color: transparent;" onclick="logoutTeacher()">Odhlásit učitele</button>
                     </div>
                 </div>
@@ -2927,6 +2935,7 @@
             listenToNews();
             listenToQuestionCounts();
             updateAnonChatButtonLabel();
+            pingDeviceUsage();
             listenToSongs();
             listenToMasteryStats();
             listenToRhythms();
@@ -3696,6 +3705,72 @@
             });
         }
 
+        // === POČÍTADLO POUŽÍVÁNÍ (anonymně, jen čísla) ===
+        // Každý telefon zpěváka si jednou denně zapíše: hlas, jestli běží z plochy, kdy byl naposledy aktivní.
+        function isRunningFromHomeScreen() {
+            return window.matchMedia('(display-mode: standalone)').matches
+                || window.matchMedia('(display-mode: fullscreen)').matches
+                || window.navigator.standalone === true;
+        }
+
+        async function pingDeviceUsage() {
+            try {
+                if (localStorage.getItem('sbor_is_teacher') === 'true') return;
+                if (isRunningFromHomeScreen()) localStorage.setItem('sbor_installed', 'true');
+                const installed = localStorage.getItem('sbor_installed') === 'true';
+                const today = new Date().toDateString();
+                const stamp = today + '|' + installed + '|' + (localStorage.getItem('sbor_user_voice') || '');
+                if (localStorage.getItem('sbor_device_ping') === stamp) return;
+                const user = await ensureUser();
+                const ref = db.collection('devices').doc(user.uid);
+                const now = firebase.firestore.FieldValue.serverTimestamp();
+                const data = {
+                    voice: (localStorage.getItem('sbor_user_voice') || '').slice(0, 20),
+                    installed: installed,
+                    lastSeen: now
+                };
+                const known = localStorage.getItem('sbor_device_known') === user.uid;
+                if (known) {
+                    await ref.update(data);
+                } else {
+                    data.firstSeen = now;
+                    await ref.set(data);
+                    localStorage.setItem('sbor_device_known', user.uid);
+                }
+                localStorage.setItem('sbor_device_ping', stamp);
+            } catch (e) {
+                // Počítadlo nesmí nikdy rozbít appku – zkusí to příště
+                if (e && e.code === 'not-found') localStorage.removeItem('sbor_device_known');
+            }
+        }
+
+        async function loadUsageStats() {
+            const box = document.getElementById('usage-stats-content');
+            if (!box) return;
+            box.innerText = 'Načítám...';
+            try {
+                await ensureUser();
+                const snap = await db.collection('devices').get({ source: 'server' });
+                const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+                let total = 0, installed = 0, week = 0;
+                const voices = { 'Soprán': 0, 'Alt': 0, 'Tenor': 0, 'Bas': 0 };
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    total++;
+                    if (d.installed) installed++;
+                    if (d.lastSeen && d.lastSeen.toMillis && d.lastSeen.toMillis() >= weekAgo) week++;
+                    if (voices[d.voice] !== undefined) voices[d.voice]++;
+                });
+                box.innerHTML = `
+                    Otevřelo ji: <b>${total}</b> telefonů<br>
+                    Přidalo si ji na plochu: <b>${installed}</b><br>
+                    Aktivní tento týden: <b>${week}</b><br>
+                    <span style="color: var(--text-muted);">Soprán ${voices['Soprán']} · Alt ${voices['Alt']} · Tenor ${voices['Tenor']} · Bas ${voices['Bas']}</span>`;
+            } catch (e) {
+                box.innerText = navigator.onLine ? 'Počty se nepodařilo načíst.' : 'Počty potřebují internet.';
+            }
+        }
+
         function updateAnonChatButtonLabel() {
             const label = document.getElementById('anon-chat-float-label');
             const teacher = localStorage.getItem('sbor_is_teacher') === 'true';
@@ -4144,6 +4219,7 @@
             document.getElementById('btn-add-song-trigger').style.display = isTeacher ? 'flex' : 'none';
             document.getElementById('btn-add-rhythm-trigger').style.display = isTeacher ? 'flex' : 'none';
             document.getElementById('teacher-options-wrapper').style.display = isTeacher ? 'block' : 'none';
+            if (isTeacher) loadUsageStats();
             document.getElementById('teacher-login-box').style.display = isTeacher ? 'none' : 'block';
             
             const isTeacherMode = localStorage.getItem('sbor_teacher_mode') === 'true';
