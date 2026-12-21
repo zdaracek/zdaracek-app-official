@@ -642,17 +642,21 @@
         .fancy-select.open .fancy-select-btn svg { transform: rotate(180deg); }
         .fancy-select-list {
             display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
-            background: var(--card-bg, #fff); border: 1px solid var(--card-border); border-radius: 18px;
-            box-shadow: 0 14px 34px rgba(0,0,0,0.18); padding: 6px; max-height: 280px; overflow-y: auto;
-            backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            background: #ffffff; border: 1px solid var(--primary); border-radius: 18px;
+            box-shadow: 0 14px 34px rgba(0,0,0,0.22); padding: 6px; max-height: 280px; overflow-y: auto;
         }
         .fancy-select.open .fancy-select-list { display: block; }
         .fancy-select-option {
             display: flex; justify-content: space-between; align-items: center; gap: 10px;
             padding: 12px 14px; border-radius: 12px; cursor: pointer; font-size: 0.95rem; color: var(--text-main);
         }
-        .fancy-select-option:hover { background: var(--primary-glow, rgba(130,34,45,0.1)); }
-        .fancy-select-option.selected { color: var(--primary); font-weight: 800; background: var(--primary-glow, rgba(130,34,45,0.1)); }
+        .fancy-select-option:hover { background: rgba(107, 29, 47, 0.08); }
+        .fancy-select-option.selected { color: var(--primary); font-weight: 800; background: rgba(107, 29, 47, 0.12); }
+        .dark-mode .fancy-select-option.selected { color: #f0a7bd !important; background: rgba(240, 167, 189, 0.14); }
+        .dark-mode .fancy-select-option:hover { background: rgba(240, 167, 189, 0.1); }
+        .dark-mode .fancy-select-list { border-color: rgba(240, 167, 189, 0.5); background: #1f1a21; }
+        .dark-mode .fancy-select-option .check { color: #f0a7bd; }
+        .dark-mode .fancy-select-btn svg, .dark-mode #anon-chat-modal-title { color: #f0a7bd !important; }
         .fancy-select-option .check { visibility: hidden; color: var(--primary); }
         .fancy-select-option.selected .check { visibility: visible; }
 
@@ -2794,7 +2798,7 @@
             <span class="excuse-label">Komu</span>
             <div class="seg-row" id="excuse-recipient-row"></div>
 
-            <button class="btn-add-news" style="width:100%; padding: 14px; font-size: 1rem;" onclick="sendExcuse()">Odeslat omluvenku</button>
+            <button class="btn-add-news" style="width:100%; padding: 14px; font-size: 1rem; justify-content: center; text-align: center;" onclick="sendExcuse()">Odeslat omluvenku</button>
         </div>
 
         <!-- Výběr, komu zpěvák píše -->
@@ -5944,7 +5948,7 @@ async function openStudentChat(to) {
     activeChatRecipient = to;
     showAnonView('chat');
     document.getElementById('anon-chat-back-btn').style.display = 'block';
-    document.getElementById('anon-chat-modal-title').innerText = 'Anonymně ' + ANON_RECIPIENTS[to].dative;
+    document.getElementById('anon-chat-modal-title').innerText = ANON_RECIPIENTS[to].label;
     document.getElementById('anon-message-input').placeholder = 'Napiš anonymní vzkaz...';
     document.getElementById('anon-messages-scroll-area').innerHTML = '';
     try {
@@ -5988,7 +5992,9 @@ function loadTeacherConversations() {
             const msgs = data.messages || [];
             const waiting = msgs.length > 0 && msgs[msgs.length - 1].sender !== 'teacher';
             const forWhom = (data.to === 'oba' ? '👥 oběma' : '🔒 jen tobě') + (msgs.some(m => String(m.text).startsWith('📋 OMLUVENKA')) ? ' · 📋 omluvenka' : '');
-            const label = `Anonym #${docs.length - idx}`;
+            const excuseMsg = msgs.find(m => String(m.text).startsWith('📋 OMLUVENKA'));
+            const excuseName = excuseMsg ? ((String(excuseMsg.text).match(/Jméno: (.*)/) || [])[1] || '').trim() : '';
+            const label = excuseName ? excuseName : `Anonym #${docs.length - idx}`;
             const item = document.createElement('div');
             item.className = 'chat-conv-item';
             item.innerHTML = `
