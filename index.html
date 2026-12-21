@@ -3166,7 +3166,23 @@
 
             const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
 
-            filtered.forEach(song => {
+            // Skryté písničky dáme až na konec do sbalené sekce (vidí je jen sbormistr)
+            const hiddenSongs = filtered.filter(s => s.hidden);
+            filtered = filtered.filter(s => !s.hidden);
+            let hiddenBox = null;
+            if (hiddenSongs.length) {
+                const open = !!filter || window.__showHiddenSongs === true;
+                const toggle = document.createElement('button');
+                toggle.className = 'voice-btn';
+                toggle.style.cssText = 'width:100%; margin-top:6px; display:flex; justify-content:space-between; align-items:center;';
+                toggle.innerHTML = `<span>Skryté písničky (${hiddenSongs.length})</span><span>${open ? '▲' : '▼'}</span>`;
+                toggle.onclick = () => { window.__showHiddenSongs = !open; renderSongs(); };
+                hiddenBox = document.createElement('div');
+                hiddenBox.style.cssText = 'display:' + (open ? 'flex' : 'none') + '; flex-direction:column; gap: inherit; margin-top:12px;';
+                hiddenBox.__toggle = toggle;
+            }
+
+            [...filtered, ...hiddenSongs].forEach(song => {
                 const card = document.createElement('div');
                 card.className = 'card glass song-card';
                 if (song.hidden) card.style.opacity = '0.5';
@@ -3229,8 +3245,14 @@
                 `;
 
                 card.onclick = () => openSongModal(song);
-                container.appendChild(card);
+                if (song.hidden && hiddenBox) hiddenBox.appendChild(card);
+                else container.appendChild(card);
             });
+
+            if (hiddenBox) {
+                container.appendChild(hiddenBox.__toggle);
+                container.appendChild(hiddenBox);
+            }
         }
 
         function initDragAndDrop() {
