@@ -2788,7 +2788,10 @@
                 <button id="anon-chat-back-btn" class="tool-btn" style="display: none; padding: 6px 10px;" onclick="backToAnonChatList()">← Zpět</button>
                 <h3 id="anon-chat-modal-title" style="margin: 0; font-size: 1.1rem; color: var(--primary);">Anonymní vzkazy</h3>
             </div>
-            <button class="modal-close" style="position: relative; top: 0; right: 0;" onclick="closeAnonymousChatModal()">✕</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button id="anon-chat-delete-btn" class="btn-news-action btn-news-delete" style="display:none; width:34px; height:34px;" title="Smazat konverzaci" onclick="deleteCurrentAnonChat()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+                <button class="modal-close" style="position: relative; top: 0; right: 0;" onclick="closeAnonymousChatModal()">✕</button>
+            </div>
         </div>
 
         <!-- Učitelský seznam konverzací -->
@@ -4013,7 +4016,8 @@
                         anonUnreadUnsubs.push(db.collection('anonymous_chats').doc(chatId).onSnapshot(doc => {
                             const msgs = doc.exists ? (doc.data().messages || []) : [];
                             const seen = JSON.parse(localStorage.getItem('sbor_anon_seen') || '{}')[chatId] || 0;
-                            const replies = msgs.filter(m => m.sender === 'teacher');
+                            const clearedAt = anonClearedMap()[chatId] || 0;
+                            const replies = msgs.filter(m => m.sender === 'teacher' && (m.timestamp || 0) > clearedAt);
                             anonLastReplyTs[chatId] = replies.length ? Math.max(...replies.map(m => m.timestamp || 0)) : 0;
                             if (activeChatDeviceId === chatId && document.getElementById('anonymous-chat-modal').classList.contains('active')) {
                                 markAnonRepliesSeen(chatId);
@@ -5859,6 +5863,8 @@ function showAnonView(view) {
     document.getElementById('anon-teacher-list-view').style.display = view === 'teacher-list' ? 'block' : 'none';
     document.getElementById('anon-recipient-view').style.display = view === 'recipients' ? 'block' : 'none';
     document.getElementById('anon-chat-messages-view').style.display = view === 'chat' ? 'flex' : 'none';
+    const delBtn = document.getElementById('anon-chat-delete-btn');
+    if (delBtn) delBtn.style.display = view === 'chat' ? 'flex' : 'none';
 }
 
 async function openAnonymousChatModal() {
@@ -6055,6 +6061,35 @@ async function openStudentChat(to) {
     }
 }
 
+// Mazání: sbormistr smaže konverzaci doopravdy, zpěvák si ji jen skryje u sebe (sbormistrům zůstane)
+function anonClearedMap() {
+    try { return JSON.parse(localStorage.getItem('sbor_anon_cleared') || '{}'); } catch (e) { return {}; }
+}
+
+function deleteCurrentAnonChat() {
+    const chatId = activeChatDeviceId;
+    if (!chatId) return;
+    const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
+    if (isTeacher) {
+        const forBoth = anonRecipientOf(chatId) === 'oba';
+        showAppConfirm(`Smazat celou konverzaci? Zmizí i u zpěváka${forBoth ? ' a u druhého sbormistra' : ''}. Nejde to vrátit.`, async () => {
+            try {
+                await db.collection('anonymous_chats').doc(chatId).delete();
+                backToAnonChatList();
+                showAppAlert('Konverzace je smazaná.', 'Smazáno');
+            } catch (e) { showAppAlert(translateErrorToCzech(e), 'Nepovedlo se'); }
+        });
+    } else {
+        showAppConfirm('Smazat tuhle konverzaci z tvého telefonu? Sbormistři ji uvidí dál, omluvenky jim zůstanou.', () => {
+            const map = anonClearedMap();
+            map[chatId] = Date.now();
+            localStorage.setItem('sbor_anon_cleared', JSON.stringify(map));
+            markAnonRepliesSeen(chatId);
+            listenToChatMessages(chatId);
+        });
+    }
+}
+
 function closeAnonymousChatModal() {
     triggerHaptic('light');
     if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
@@ -6101,6 +6136,13 @@ function loadTeacherConversations() {
             // Text od zpěváka vkládáme jako prostý text, nikdy jako HTML
             item.querySelector('[data-last-message]').textContent = data.lastMessage || 'Nová konverzace';
             item.onclick = () => openTeacherChatRoom(doc.id, label);
+            const del = document.createElement('button');
+            del.className = 'btn-news-action btn-news-delete';
+            del.style.cssText = 'width:30px; height:30px; flex-shrink:0; margin-left:8px;';
+            del.title = 'Smazat konverzaci';
+            del.innerHTML = '🗑';
+            del.onclick = (e) => { e.stopPropagation(); activeChatDeviceId = doc.id; deleteCurrentAnonChat(); activeChatDeviceId = null; };
+            item.appendChild(del);
             container.appendChild(item);
         });
     }, err => showAppAlert(translateErrorToCzech(err), 'Vzkazy'));
@@ -6138,7 +6180,8 @@ function listenToChatMessages(chatId) {
     const isTeacherView = localStorage.getItem('sbor_is_teacher') === 'true';
     chatUnsubscribe = db.collection('anonymous_chats').doc(chatId).onSnapshot(doc => {
         scrollArea.innerHTML = '';
-        const messages = doc.exists ? (doc.data().messages || []) : [];
+        const clearedAt = isTeacherView ? 0 : (anonClearedMap()[chatId] || 0);
+        const messages = (doc.exists ? (doc.data().messages || []) : []).filter(m => (m.timestamp || 0) > clearedAt);
         if (messages.length === 0) {
             scrollArea.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-top:20px;">Napiš první vzkaz...</p>';
             return;
@@ -6287,12 +6330,18 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.3.1",
-            type: "current",
+            type: "past",
             title: "Oprava lišty",
             desc: "Verze 4.3.1 (21. 12. 2026)\n- při úpravě lišty už ikonka neskáče o místo dál\n- klepnutí bez posunu ikonku nepřesune\n- Nastavení zůstává vždy úplně vpravo"
         },
         {
             version: "v4.4.0",
+            type: "current",
+            title: "Mazání vzkazů",
+            desc: "Verze 4.4.0 (21. 12. 2026)\n- sbormistři můžou mazat konverzace a omluvenky (koš u konverzace i v jejím okně)\n- zpěváci si můžou konverzaci smazat ze svého telefonu, sbormistrům zůstane"
+        },
+        {
+            version: "v4.5.0",
             type: "future",
             title: "Klavírek",
             desc: "Budoucí verze\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku"
