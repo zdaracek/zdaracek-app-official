@@ -2682,25 +2682,30 @@
         <!-- Samotné okno chatu (zprávy + vstup) -->
         <div id="anon-chat-messages-view" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
             <div id="anon-chat-intro" style="display:none; background: rgba(127,127,127,0.08); border-radius: 14px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 6px;">
-                ✉️ <b>Tady můžeš napsat sbormistrům</b>: dotaz, omluvu, nápad nebo cokoliv, co tě trápí.<br>
-                🔒 Vzkaz uvidí <b>jen sbormistři</b>, ostatní děti ne.<br>
-                🙈 Vzkaz je <b>anonymní</b>. Když chceš, aby věděli, kdo píše, podepiš se.
+                <div style="font-size: 1rem; font-weight: 800; margin-bottom: 6px;">🙈 Tenhle vzkaz je anonymní</div>
+                Sbormistři <b>neuvidí tvoje jméno</b> ani to, kdo jsi. Vidí jen „Anonym“ a text.<br>
+                🔒 Vzkaz si přečtou <b>jen sbormistři</b>, ostatní děti ne.<br>
+                ✉️ Napiš klidně dotaz, nápad nebo cokoliv, co tě trápí.<br>
+                ✍️ Když chceš, aby věděli, kdo píše (třeba omluva ze zkoušky), <b>podepiš se</b>.
             </div>
             <div id="anon-messages-scroll-area" style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
                 <!-- Zprávy se načtou sem -->
             </div>
             <div style="display: flex; gap: 8px; margin-top: 10px; border-top: 1px solid var(--card-border); padding-top: 10px;">
-                <input type="text" id="anon-message-input" maxlength="1000" class="form-input" style="margin:0; flex:1;" placeholder="Napiš vzkaz..." onkeydown="if(event.key==='Enter') sendAnonymousMessage()">
+                <input type="text" id="anon-message-input" maxlength="1000" class="form-input" style="margin:0; flex:1;" placeholder="Napiš anonymní vzkaz..." onkeydown="if(event.key==='Enter') sendAnonymousMessage()">
                 <button class="btn-add-news" style="padding: 0 18px;" onclick="sendAnonymousMessage()">Odeslat</button>
             </div>
         </div>
     </div>
 </div>
 <!-- Plovoucí chatová bublina (přilepená vpravo dole nad spodní lištou) -->
-        <div id="anon-chat-float-btn" onclick="openAnonymousChatModal()" title="Soukromý vzkaz sbormistrům" style="position: fixed; bottom: 85px; right: 16px; height: 48px; padding: 0 18px 0 14px; gap: 8px; background: var(--primary); color: white; border-radius: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px var(--primary-glow); cursor: pointer; z-index: 1060; transition: transform 0.3s ease; font-weight: 700; font-size: 0.88rem; white-space: nowrap;">
+        <div id="anon-chat-float-btn" onclick="openAnonymousChatModal()" title="Soukromý vzkaz sbormistrům" style="position: fixed; bottom: 85px; right: 16px; height: 52px; padding: 0 18px 0 14px; gap: 8px; background: var(--primary); color: white; border-radius: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px var(--primary-glow); cursor: pointer; z-index: 1060; transition: transform 0.3s ease; font-weight: 700; font-size: 0.88rem; white-space: nowrap;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            <span id="anon-chat-float-label">Vzkaz sbormistrům</span>
-            <div id="anon-chat-badge" style="position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; background: #ff3b30; border-radius: 50%; border: 2px solid #fff; display: none;"></div>
+            <span style="display:flex; flex-direction:column; line-height:1.15; text-align:left;">
+                <span id="anon-chat-float-label">Vzkaz sbormistrům</span>
+                <span id="anon-chat-float-sub" style="font-size:0.68rem; font-weight:600; opacity:0.85;">🙈 anonymně</span>
+            </span>
+            <div id="anon-chat-badge" style="position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; background: #ff3b30; color: #fff; font-size: 0.75rem; font-weight: 800; line-height: 18px; text-align: center; border-radius: 11px; border: 2px solid #fff; display: none;"></div>
         </div>
 <!-- Modální okno: Síň slávy – Odznaky -->
 <div id="badges-modal" class="modal-overlay">
@@ -2916,6 +2921,7 @@
 
             listenToNews();
             listenToQuestionCounts();
+            updateAnonChatButtonLabel();
             listenToSongs();
             listenToMasteryStats();
             listenToRhythms();
@@ -3665,7 +3671,61 @@
 
         function updateAnonChatButtonLabel() {
             const label = document.getElementById('anon-chat-float-label');
-            if (label) label.innerText = localStorage.getItem('sbor_is_teacher') === 'true' ? 'Vzkazy od zpěváků' : 'Vzkaz sbormistrům';
+            const teacher = localStorage.getItem('sbor_is_teacher') === 'true';
+            if (label) label.innerText = teacher ? 'Vzkazy od zpěváků' : 'Vzkaz sbormistrům';
+            const sub = document.getElementById('anon-chat-float-sub');
+            if (sub) sub.innerText = teacher ? 'anonymní' : '🙈 anonymně';
+            startAnonUnreadWatcher();
+        }
+
+        // === ČERVENÁ TEČKA U VZKAZŮ ===
+        // Sbormistři: počet konverzací, kde poslední zprávu napsal zpěvák (čeká na odpověď).
+        // Zpěvák: počet odpovědí sbormistrů, které ještě neviděl.
+        let anonUnreadUnsub = null;
+        let anonUnreadMode = null;
+        let anonLastTeacherReplyTs = 0;
+
+        function setAnonBadge(count) {
+            const badge = document.getElementById('anon-chat-badge');
+            if (!badge) return;
+            badge.innerText = count > 9 ? '9+' : String(count);
+            badge.style.display = count > 0 ? 'block' : 'none';
+        }
+
+        function markAnonRepliesSeen() {
+            if (anonLastTeacherReplyTs) localStorage.setItem('sbor_anon_seen_ts', String(anonLastTeacherReplyTs));
+            if (anonUnreadMode === 'student') setAnonBadge(0);
+        }
+
+        function startAnonUnreadWatcher() {
+            const mode = localStorage.getItem('sbor_is_teacher') === 'true' ? 'teacher' : 'student';
+            if (anonUnreadMode === mode && anonUnreadUnsub) return;
+            if (anonUnreadUnsub) { try { anonUnreadUnsub(); } catch (e) {} anonUnreadUnsub = null; }
+            anonUnreadMode = mode;
+            setAnonBadge(0);
+            ensureUser().then(user => {
+                if (anonUnreadMode !== mode) return;
+                if (mode === 'teacher') {
+                    anonUnreadUnsub = db.collection('anonymous_chats').onSnapshot(snapshot => {
+                        let waiting = 0;
+                        snapshot.forEach(doc => {
+                            const msgs = doc.data().messages || [];
+                            if (msgs.length && msgs[msgs.length - 1].sender !== 'teacher') waiting++;
+                        });
+                        setAnonBadge(waiting);
+                    }, () => {});
+                } else {
+                    anonUnreadUnsub = db.collection('anonymous_chats').doc(user.uid).onSnapshot(doc => {
+                        const msgs = doc.exists ? (doc.data().messages || []) : [];
+                        const seen = parseInt(localStorage.getItem('sbor_anon_seen_ts') || '0', 10);
+                        const replies = msgs.filter(m => m.sender === 'teacher');
+                        anonLastTeacherReplyTs = replies.length ? Math.max(...replies.map(m => m.timestamp || 0)) : 0;
+                        const open = document.getElementById('anonymous-chat-modal').classList.contains('active');
+                        if (open) { markAnonRepliesSeen(); return; }
+                        setAnonBadge(replies.filter(m => (m.timestamp || 0) > seen).length);
+                    }, () => {});
+                }
+            }).catch(() => {});
         }
 
         function renderNewsList() {
@@ -5451,7 +5511,8 @@ async function openAnonymousChatModal() {
         document.getElementById('anon-teacher-list-view').style.display = 'none';
         document.getElementById('anon-chat-messages-view').style.display = 'flex';
         document.getElementById('anon-chat-back-btn').style.display = 'none';
-        document.getElementById('anon-chat-modal-title').innerText = 'Vzkaz sbormistrům';
+        document.getElementById('anon-chat-modal-title').innerText = 'Anonymní vzkaz sbormistrům';
+        markAnonRepliesSeen();
         document.getElementById('anon-chat-intro').style.display = 'block';
         activeChatDeviceId = null;
         document.getElementById('anon-messages-scroll-area').innerHTML = '';
@@ -5487,6 +5548,8 @@ function loadTeacherConversations() {
             const devId = doc.id;
             const lastMsg = data.lastMessage || 'Nová konverzace';
             const label = `Anonym #${index}`;
+            const msgs = data.messages || [];
+            const waiting = msgs.length > 0 && msgs[msgs.length - 1].sender !== 'teacher';
             
             const item = document.createElement('div');
             item.className = 'chat-conv-item';
@@ -5495,7 +5558,7 @@ function loadTeacherConversations() {
                     <div style="font-weight: 700; color: var(--primary);">${label}</div>
                     <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" data-last-message></div>
                 </div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">Zobrazit →</div>
+                <div style="font-size: 0.75rem; white-space: nowrap; ${waiting ? 'color:#ff3b30; font-weight:800;' : 'color: var(--text-muted);'}">${waiting ? '● Čeká na odpověď' : 'Zobrazit →'}</div>
             `;
             // Text od zpěváka vkládáme jako prostý text, nikdy jako HTML
             item.querySelector('[data-last-message]').textContent = lastMsg;
