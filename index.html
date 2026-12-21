@@ -6281,9 +6281,15 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.3.0",
-            type: "current",
+            type: "past",
             title: "Nápady od Míši",
             desc: "Verze 4.3.0 (21. 12. 2026)\n- písnička otevřená z aktuality už aktualitu nezavře\n- kroužek vpravo nad lištou: další místo na ikonku, posouvá se s přehrávačem\n- vlastní výběr řazení v Audiu místo systémového\n- na počítači se do lišty vejde víc ikonek\n- Cvičení je zase kompas a jde dát do lišty"
+        },
+        {
+            version: "v4.3.1",
+            type: "current",
+            title: "Oprava lišty",
+            desc: "Verze 4.3.1 (21. 12. 2026)\n- při úpravě lišty už ikonka neskáče o místo dál\n- klepnutí bez posunu ikonku nepřesune\n- Nastavení zůstává vždy úplně vpravo"
         },
         {
             version: "v4.4.0",
@@ -6359,6 +6365,7 @@ function listenToChatMessages(chatId) {
                 localStorage.setItem('sbor_dock_vzkazy_added', 'true');
             }
             // Nejvýš 5 ikonek: starší uložená lišta mohla mít ještě Cvičení
+            if (activeDockOrder.includes('nastaveni')) activeDockOrder = activeDockOrder.filter(id => id !== 'nastaveni').concat('nastaveni');
             while (activeDockOrder.length > dockMaxItems()) {
                 const drop = activeDockOrder.includes('cviceni') ? 'cviceni' : activeDockOrder.filter(id => id !== 'nastaveni').pop();
                 activeDockOrder = activeDockOrder.filter(id => id !== drop);
@@ -6494,6 +6501,11 @@ function listenToChatMessages(chatId) {
                 document.removeEventListener('pointermove', onMove);
                 document.removeEventListener('pointerup', onUp);
                 ghost.remove();
+                // Jen klepnutí bez posunu = nic nepřesouváme
+                if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 10) {
+                    el.style.opacity = '';
+                    return;
+                }
 
                 const dockRect = document.querySelector('.nav-dock').getBoundingClientRect();
                 const wasInDock = activeDockOrder.includes(tabId);
@@ -6526,7 +6538,8 @@ function listenToChatMessages(chatId) {
                     return;
                 }
                 if (droppedOnDock) {
-                    const dockBtns = Array.from(document.querySelectorAll('.nav-dock .nav-item'));
+                    // Přetahovanou ikonku do výpočtu místa nepočítáme (jinak skočí o jedno dál)
+                    const dockBtns = Array.from(document.querySelectorAll('.nav-dock .nav-item')).filter(b => b.id !== DOCK_ITEMS_CONFIG[tabId].btnId);
                     let insertIdx = activeDockOrder.length;
                     for (let i = 0; i < dockBtns.length; i++) {
                         const bRect = dockBtns[i].getBoundingClientRect();
@@ -6534,6 +6547,8 @@ function listenToChatMessages(chatId) {
                     }
                     activeDockOrder.splice(insertIdx, 0, tabId);
                 }
+                // Nastavení zůstává vždy úplně vpravo
+                if (activeDockOrder.includes('nastaveni')) activeDockOrder = activeDockOrder.filter(id => id !== 'nastaveni').concat('nastaveni');
                 triggerHaptic('medium');
                 renderRealDock();
                 renderInactivePool();
