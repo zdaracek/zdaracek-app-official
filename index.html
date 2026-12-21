@@ -627,6 +627,57 @@
         }
 
         .nav-item svg { width: 22px; height: 22px; transition: transform 0.3s ease; }
+
+        /* Vlastní výběrový seznam v barvách aplikace (místo systémového) */
+        .fancy-select { position: relative; margin-top: 8px; margin-bottom: 14px; }
+        .fancy-select-btn {
+            width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            padding: 14px 16px; border-radius: 16px; border: 1px solid var(--card-border);
+            background: var(--input-bg); color: var(--text-main); font-size: 0.95rem; font-weight: 600;
+            cursor: pointer; text-align: left; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .fancy-select-btn.placeholder { color: var(--text-muted); font-weight: 500; }
+        .fancy-select.open .fancy-select-btn { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+        .fancy-select-btn svg { width: 18px; height: 18px; color: var(--primary); transition: transform 0.2s ease; flex-shrink: 0; }
+        .fancy-select.open .fancy-select-btn svg { transform: rotate(180deg); }
+        .fancy-select-list {
+            display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
+            background: var(--card-bg, #fff); border: 1px solid var(--card-border); border-radius: 18px;
+            box-shadow: 0 14px 34px rgba(0,0,0,0.18); padding: 6px; max-height: 280px; overflow-y: auto;
+            backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        }
+        .fancy-select.open .fancy-select-list { display: block; }
+        .fancy-select-option {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            padding: 12px 14px; border-radius: 12px; cursor: pointer; font-size: 0.95rem; color: var(--text-main);
+        }
+        .fancy-select-option:hover { background: var(--primary-glow, rgba(130,34,45,0.1)); }
+        .fancy-select-option.selected { color: var(--primary); font-weight: 800; background: var(--primary-glow, rgba(130,34,45,0.1)); }
+        .fancy-select-option .check { visibility: hidden; color: var(--primary); }
+        .fancy-select-option.selected .check { visibility: visible; }
+
+        /* Výběr typu vzkazu a omluvenka */
+        .msg-type-card {
+            width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px;
+            border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text-main);
+            cursor: pointer; text-align: left; margin-bottom: 12px; transition: transform 0.15s ease, border-color 0.2s ease;
+        }
+        .msg-type-card:active { transform: scale(0.98); }
+        .msg-type-card:hover { border-color: var(--primary); }
+        .msg-type-icon {
+            width: 46px; height: 46px; border-radius: 14px; background: var(--primary); color: #fff;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .msg-type-icon svg { width: 24px; height: 24px; }
+        .seg-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; margin-bottom: 14px; }
+        .seg-btn {
+            flex: 1 1 auto; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--card-border);
+            background: var(--input-bg); color: var(--text-main); font-weight: 700; font-size: 0.82rem; cursor: pointer;
+        }
+        .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 6px 16px var(--primary-glow); }
+        .excuse-label { font-size: 0.8rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+        .chat-bubble.excuse-msg { border: 1.5px solid var(--primary); white-space: pre-wrap; }
+        .chat-bubble.excuse-msg::first-line { font-weight: 800; }
         @media (max-width: 430px) {
             .nav-item { padding: 8px 7px; min-width: 50px; }
             .nav-item.active { padding: 10px 11px !important; }
@@ -1933,7 +1984,7 @@
         <div id="tab-cviceni" class="tab-content">
             <div class="aktuality-header">
                 <h2 style="font-size: 1.2rem; font-weight: 800;">Ladička a rytmy</h2>
-                <button class="tool-btn" style="padding: 6px 12px;" onclick="switchTab('nastaveni'); document.getElementById('nav-btn-settings')?.classList.add('active')">← Nastavení</button>
+                <button class="tool-btn" id="practice-back-btn" style="padding: 6px 12px;" onclick="switchTab('nastaveni'); document.getElementById('nav-btn-settings')?.classList.add('active')">← Nastavení</button>
             </div>
 
             <div class="grid">
@@ -2129,7 +2180,7 @@
                 <!-- Ladička a rytmy (dříve karta Cvičení ve spodní liště) -->
                 <div class="card glass">
                     <h3 style="padding-right:0;">Ladička a rytmy</h3>
-                    <p style="font-size: 0.85rem;">Klavír, ladička, metronom a rytmická cvičení.</p>
+                    <p style="font-size: 0.85rem;">Klavír, ladička, metronom a rytmická cvičení. Ikonku Cvičení si můžeš dát i do spodní lišty v její úpravě.</p>
                     <button class="voice-btn" style="width:100%; margin-top:12px;" onclick="switchTab('cviceni')">Otevřít ladičku a rytmy</button>
                 </div>
 
@@ -2400,7 +2451,7 @@
             <button class="modal-close" onclick="closeDatePickerModal()" aria-label="Zavřít">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
-            <div class="calendar-header" style="margin-bottom: 10px;">
+            <div class="calendar-header" style="margin-bottom: 10px; margin-right: 44px;">
                 <button class="calendar-nav-btn" onclick="changePickerMonth(-1)">‹</button>
                 <h3 id="picker-month-title" style="font-size: 1.1rem; margin:0; padding:0;">Měsíc</h3>
                 <button class="calendar-nav-btn" onclick="changePickerMonth(1)">›</button>
@@ -2702,6 +2753,50 @@
             <div id="anon-conversations-container"></div>
         </div>
         
+        <!-- Co chce zpěvák poslat: omluvenku, nebo zprávu -->
+        <div id="anon-type-view" style="flex: 1; overflow-y: auto; display: none;">
+            <p style="font-weight: 800; margin: 4px 0 12px;">Co chceš poslat?</p>
+            <button class="msg-type-card" onclick="openExcuseForm()">
+                <span class="msg-type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg></span>
+                <span style="flex:1;"><b style="font-size:1.02rem;">Omluvenka</b><br><span style="font-size:0.82rem; color: var(--text-muted);">Nepřijdeš na zkoušku nebo akci. Pošle se s tvým jménem.</span></span>
+                <span style="color: var(--text-muted);">→</span>
+            </button>
+            <button class="msg-type-card" onclick="showAnonRecipientChooser()">
+                <span class="msg-type-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                <span style="flex:1;"><b style="font-size:1.02rem;">Zpráva</b><br><span style="font-size:0.82rem; color: var(--text-muted);">Dotaz, nápad nebo cokoliv. Anonymně.</span></span>
+                <span id="anon-type-unread" style="color: var(--text-muted);">→</span>
+            </button>
+        </div>
+
+        <!-- Omluvenka -->
+        <div id="anon-excuse-view" style="flex: 1; overflow-y: auto; display: none; padding: 2px 2px 10px;">
+            <div style="background: rgba(127,127,127,0.08); border-radius: 14px; padding: 10px 14px; font-size: 0.82rem; line-height: 1.5; margin-bottom: 14px;">
+                Omluvenka <b>není anonymní</b>: sbormistři uvidí tvoje jméno, aby věděli, kdo chybí.
+            </div>
+            <label class="excuse-label" for="excuse-name">Jméno</label>
+            <input type="text" id="excuse-name" class="form-input" maxlength="40" placeholder="Jméno a příjmení">
+
+            <span class="excuse-label">Kdy nepřijdeš</span>
+            <div style="display:flex; gap:8px; align-items:stretch;">
+                <button type="button" id="excuse-date-btn" class="fancy-select-btn placeholder" style="margin-top:8px; margin-bottom:14px;" onclick="openDatePickerModal('excuse')">
+                    <span id="excuse-date-label">Vyber datum v kalendáři</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </button>
+            </div>
+
+            <span class="excuse-label">Důvod</span>
+            <div class="fancy-select" id="excuse-reason-select"></div>
+            <input type="text" id="excuse-reason-other" class="form-input" maxlength="120" placeholder="Napiš důvod" style="display:none; margin-top:-4px;">
+
+            <label class="excuse-label" for="excuse-note">Poznámka (nemusíš)</label>
+            <textarea id="excuse-note" class="form-input" rows="2" maxlength="300" placeholder="Třeba: přijdu později, odejdu dřív…" style="resize:none;"></textarea>
+
+            <span class="excuse-label">Komu</span>
+            <div class="seg-row" id="excuse-recipient-row"></div>
+
+            <button class="btn-add-news" style="width:100%; padding: 14px; font-size: 1rem;" onclick="sendExcuse()">Odeslat omluvenku</button>
+        </div>
+
         <!-- Výběr, komu zpěvák píše -->
         <div id="anon-recipient-view" style="flex: 1; overflow-y: auto; display: none;">
             <div style="background: rgba(127,127,127,0.08); border-radius: 14px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 14px;">
@@ -3859,6 +3954,7 @@
                             anonUnreadByRecipient[to] = replies.filter(m => (m.timestamp || 0) > seen).length;
                             setAnonBadge(sumAnonUnread());
                             if (document.getElementById('anon-recipient-view').style.display === 'block') showAnonRecipientChooser();
+                            if (document.getElementById('anon-type-view').style.display === 'block') showAnonTypeChooser();
                         }, () => {}));
                     });
                 }
@@ -4250,7 +4346,7 @@
             document.getElementById('settings-haptics-toggle').checked = hapticsSetting;
 
             updateCalendarVisibility(calSetting);
-            updatePracticeVisibility(practiceSetting);
+            updatePracticeVisibility(true);
         }
 
         function toggleSetting(type, checkbox) {
@@ -4412,9 +4508,11 @@
             textarea.style.height = (textarea.scrollHeight + 10) + 'px';
         }
 
-        function openDatePickerModal() {
+        let datePickerTarget = 'editor';
+        function openDatePickerModal(target) {
             triggerHaptic('light');
-            currentPickerDate = new Date();
+            datePickerTarget = target === 'excuse' ? 'excuse' : 'editor';
+            currentPickerDate = (datePickerTarget === 'excuse' && excuseDate) ? new Date(excuseDate) : new Date();
             renderDatePickerGrid();
             document.getElementById('date-picker-modal').classList.add('active');
         }
@@ -4455,12 +4553,21 @@
                 const cell = document.createElement('div');
                 cell.className = 'calendar-day';
                 cell.innerText = day;
+                const t = new Date();
+                if (day === t.getDate() && month === t.getMonth() && year === t.getFullYear()) cell.classList.add('today-highlight');
+                if (datePickerTarget === 'excuse' && excuseDate && day === excuseDate.getDate() && month === excuseDate.getMonth() && year === excuseDate.getFullYear()) {
+                    cell.style.background = 'var(--primary)'; cell.style.color = '#fff';
+                }
                 cell.onclick = () => {
                     triggerHaptic('medium');
-                    const dd = String(day).padStart(2, '0');
-                    const mm = String(month + 1).padStart(2, '0');
-                    const yyyy = year;
-                    document.getElementById('editor-date').value = `${dd}.${mm}.${yyyy}`;
+                    if (datePickerTarget === 'excuse') {
+                        excuseDate = new Date(year, month, day);
+                        setExcuseDateLabel();
+                    } else {
+                        const dd = String(day).padStart(2, '0');
+                        const mm = String(month + 1).padStart(2, '0');
+                        document.getElementById('editor-date').value = `${dd}.${mm}.${year}`;
+                    }
                     closeDatePickerModal();
                 };
                 grid.appendChild(cell);
@@ -5649,6 +5756,8 @@ function myTeacherKey() {
 }
 
 function showAnonView(view) {
+    document.getElementById('anon-type-view').style.display = view === 'type' ? 'block' : 'none';
+    document.getElementById('anon-excuse-view').style.display = view === 'excuse' ? 'block' : 'none';
     document.getElementById('anon-teacher-list-view').style.display = view === 'teacher-list' ? 'block' : 'none';
     document.getElementById('anon-recipient-view').style.display = view === 'recipients' ? 'block' : 'none';
     document.getElementById('anon-chat-messages-view').style.display = view === 'chat' ? 'flex' : 'none';
@@ -5666,17 +5775,154 @@ async function openAnonymousChatModal() {
         document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy od zpěváků';
         loadTeacherConversations();
     } else {
-        showAnonRecipientChooser();
+        showAnonTypeChooser();
+    }
+}
+
+function showAnonTypeChooser() {
+    if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
+    activeChatDeviceId = null;
+    activeChatRecipient = null;
+    anonStudentStep = 'type';
+    showAnonView('type');
+    document.getElementById('anon-chat-back-btn').style.display = 'none';
+    document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy sbormistrům';
+    const unread = Object.values(anonUnreadByRecipient || {}).reduce((a, b) => a + b, 0);
+    document.getElementById('anon-type-unread').innerHTML = unread
+        ? `<span style="background:#ff3b30; color:#fff; border-radius:11px; min-width:22px; padding:1px 7px; font-size:0.78rem; font-weight:800;">${unread}</span>`
+        : '→';
+}
+
+// --- Omluvenka ---
+const EXCUSE_REASONS = ['Nemoc', 'Lékař', 'Škola nebo kroužek', 'Rodinné důvody', 'Výlet nebo dovolená', 'Jiné'];
+let excuseDate = null;
+let excuseReason = null;
+let excuseRecipient = 'oba';
+let anonStudentStep = 'type';
+
+function buildFancySelect(container, options, placeholder, onChange) {
+    container.innerHTML = '';
+    container.classList.remove('open');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fancy-select-btn placeholder';
+    btn.innerHTML = `<span>${placeholder}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+    const list = document.createElement('div');
+    list.className = 'fancy-select-list';
+    options.forEach(opt => {
+        const item = document.createElement('div');
+        item.className = 'fancy-select-option';
+        item.innerHTML = `<span></span><span class="check">✓</span>`;
+        item.firstChild.textContent = opt;
+        item.onclick = (e) => {
+            e.stopPropagation();
+            triggerHaptic('light');
+            list.querySelectorAll('.fancy-select-option').forEach(o => o.classList.remove('selected'));
+            item.classList.add('selected');
+            btn.firstChild.textContent = opt;
+            btn.classList.remove('placeholder');
+            container.classList.remove('open');
+            onChange(opt);
+        };
+        list.appendChild(item);
+    });
+    btn.onclick = (e) => {
+        e.stopPropagation();
+        triggerHaptic('light');
+        const willOpen = !container.classList.contains('open');
+        document.querySelectorAll('.fancy-select.open').forEach(el => el.classList.remove('open'));
+        if (willOpen) {
+            container.classList.add('open');
+            setTimeout(() => list.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
+        }
+    };
+    container.appendChild(btn);
+    container.appendChild(list);
+}
+document.addEventListener('click', () => document.querySelectorAll('.fancy-select.open').forEach(el => el.classList.remove('open')));
+
+function openExcuseForm() {
+    triggerHaptic('light');
+    anonStudentStep = 'excuse';
+    showAnonView('excuse');
+    document.getElementById('anon-chat-back-btn').style.display = 'block';
+    document.getElementById('anon-chat-modal-title').innerText = 'Omluvenka';
+    document.getElementById('excuse-name').value = localStorage.getItem('sbor_user_name') || '';
+    document.getElementById('excuse-note').value = '';
+    document.getElementById('excuse-reason-other').value = '';
+    document.getElementById('excuse-reason-other').style.display = 'none';
+    excuseDate = null;
+    excuseReason = null;
+    setExcuseDateLabel();
+    buildFancySelect(document.getElementById('excuse-reason-select'), EXCUSE_REASONS, 'Vyber důvod', (opt) => {
+        excuseReason = opt;
+        const other = document.getElementById('excuse-reason-other');
+        other.style.display = opt === 'Jiné' ? 'block' : 'none';
+        if (opt === 'Jiné') setTimeout(() => other.focus(), 50);
+    });
+    excuseRecipient = 'oba';
+    renderExcuseRecipients();
+}
+
+function renderExcuseRecipients() {
+    const row = document.getElementById('excuse-recipient-row');
+    row.innerHTML = '';
+    [['oba', 'Oběma'], ['schmidt', 'p. uč. Schmidt'], ['mokra', 'p. uč. Mokrá']].forEach(([key, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'seg-btn' + (excuseRecipient === key ? ' active' : '');
+        b.textContent = label;
+        b.onclick = () => { triggerHaptic('light'); excuseRecipient = key; renderExcuseRecipients(); };
+        row.appendChild(b);
+    });
+}
+
+function formatExcuseDate(d) {
+    const days = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+    return `${days[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+}
+
+function setExcuseDateLabel() {
+    const btn = document.getElementById('excuse-date-btn');
+    document.getElementById('excuse-date-label').textContent = excuseDate ? formatExcuseDate(excuseDate) : 'Vyber datum v kalendáři';
+    btn.classList.toggle('placeholder', !excuseDate);
+}
+
+async function sendExcuse() {
+    const name = document.getElementById('excuse-name').value.trim();
+    const note = document.getElementById('excuse-note').value.trim();
+    let reason = excuseReason;
+    if (reason === 'Jiné') reason = document.getElementById('excuse-reason-other').value.trim();
+    if (!name) { showAppAlert('Napiš prosím svoje jméno.', 'Omluvenka'); return; }
+    if (!excuseDate) { showAppAlert('Vyber v kalendáři, kdy nepřijdeš.', 'Omluvenka'); return; }
+    if (!reason) { showAppAlert(excuseReason === 'Jiné' ? 'Napiš prosím důvod.' : 'Vyber prosím důvod.', 'Omluvenka'); return; }
+    const voice = localStorage.getItem('sbor_user_voice') || '';
+    const text = ['📋 OMLUVENKA',
+        `Jméno: ${name}${voice ? ' (' + voice + ')' : ''}`,
+        `Kdy: ${formatExcuseDate(excuseDate)}`,
+        `Důvod: ${reason}`].concat(note ? [`Poznámka: ${note}`] : []).join('\n');
+    try {
+        const uid = (await ensureUser()).uid;
+        activeChatDeviceId = anonChatId(uid, excuseRecipient);
+        activeChatRecipient = excuseRecipient;
+        const ok = await sendAnonymousMessage(text);
+        if (!ok) return;
+        localStorage.setItem('sbor_user_name', name);
+        showAppAlert('Omluvenka je odeslaná. Když sbormistr odpoví, rozsvítí se ti u Vzkazů červená tečka.', 'Odesláno');
+        openStudentChat(excuseRecipient);
+    } catch (err) {
+        showAppAlert(translateErrorToCzech(err), 'Omluvenka');
     }
 }
 
 function showAnonRecipientChooser() {
+    anonStudentStep = 'recipients';
     if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
     activeChatDeviceId = null;
     activeChatRecipient = null;
     showAnonView('recipients');
-    document.getElementById('anon-chat-back-btn').style.display = 'none';
-    document.getElementById('anon-chat-modal-title').innerText = 'Anonymní vzkaz';
+    document.getElementById('anon-chat-back-btn').style.display = 'block';
+    document.getElementById('anon-chat-modal-title').innerText = 'Anonymní zpráva';
     const box = document.getElementById('anon-recipient-buttons');
     box.innerHTML = '';
     ['schmidt', 'mokra', 'oba'].forEach(key => {
@@ -5694,6 +5940,7 @@ function showAnonRecipientChooser() {
 
 async function openStudentChat(to) {
     triggerHaptic('light');
+    anonStudentStep = 'chat';
     activeChatRecipient = to;
     showAnonView('chat');
     document.getElementById('anon-chat-back-btn').style.display = 'block';
@@ -5740,7 +5987,7 @@ function loadTeacherConversations() {
             const data = doc.data();
             const msgs = data.messages || [];
             const waiting = msgs.length > 0 && msgs[msgs.length - 1].sender !== 'teacher';
-            const forWhom = data.to === 'oba' ? '👥 oběma' : '🔒 jen tobě';
+            const forWhom = (data.to === 'oba' ? '👥 oběma' : '🔒 jen tobě') + (msgs.some(m => String(m.text).startsWith('📋 OMLUVENKA')) ? ' · 📋 omluvenka' : '');
             const label = `Anonym #${docs.length - idx}`;
             const item = document.createElement('div');
             item.className = 'chat-conv-item';
@@ -5778,8 +6025,10 @@ function backToAnonChatList() {
     if (localStorage.getItem('sbor_is_teacher') === 'true') {
         showAnonView('teacher-list');
         document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy od zpěváků';
-    } else {
+    } else if (anonStudentStep === 'chat') {
         showAnonRecipientChooser();
+    } else {
+        showAnonTypeChooser();
     }
 }
 
@@ -5803,7 +6052,7 @@ function listenToChatMessages(chatId) {
                 scrollArea.appendChild(who);
             }
             const bubble = document.createElement('div');
-            bubble.className = 'chat-bubble ' + (isTeacherMsg ? 'teacher-msg' : 'student-msg');
+            bubble.className = 'chat-bubble ' + (isTeacherMsg ? 'teacher-msg' : 'student-msg') + (String(msg.text).startsWith('📋 OMLUVENKA') ? ' excuse-msg' : '');
             bubble.innerText = msg.text;
             scrollArea.appendChild(bubble);
         });
@@ -5812,13 +6061,14 @@ function listenToChatMessages(chatId) {
     }, err => showAppAlert(translateErrorToCzech(err), 'Vzkazy'));
 }
 
-    async function sendAnonymousMessage() {
+    async function sendAnonymousMessage(presetText) {
         const input = document.getElementById('anon-message-input');
-        const text = input.value.trim();
+        const fromInput = typeof presetText !== 'string';
+        const text = fromInput ? input.value.trim() : presetText;
         const chatId = activeChatDeviceId;
-        if (!text || !chatId) return;
+        if (!text || !chatId) return false;
 
-        input.value = '';
+        if (fromInput) input.value = '';
         triggerHaptic('light');
 
         const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
@@ -5842,9 +6092,11 @@ function listenToChatMessages(chatId) {
                 lastUpdated: firebase.firestore.FieldValue.serverTimestamp(),
                 to: anonRecipientOf(chatId)
             });
+            return true;
         } catch (err) {
-            input.value = text; // vzkaz se neztratí
+            if (fromInput) input.value = text; // vzkaz se neztratí
             showAppAlert(translateErrorToCzech(err), 'Chyba odeslání');
+            return false;
         }
     }
     // === JEDNODUCHÉ SPRÁVA VERZÍ PRO OSU (zde můžeš lehce přidávat verze) ===
@@ -5951,10 +6203,12 @@ function listenToChatMessages(chatId) {
         audio: { id: 'audio', btnId: 'nav-btn-audio', label: 'Audio', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>` },
         aktuality: { id: 'aktuality', btnId: 'nav-btn-news', label: 'Aktuality', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>` },
         kalendar: { id: 'kalendar', btnId: 'nav-btn-calendar', label: 'Kalendář', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>` },
+        cviceni: { id: 'cviceni', btnId: 'nav-btn-practice', label: 'Cvičení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>` },
         vzkazy: { id: 'vzkazy', btnId: 'nav-btn-messages', label: 'Vzkazy', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>` },
         nastaveni: { id: 'nastaveni', btnId: 'nav-btn-settings', label: 'Nastavení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>` }
     };
 
+    const DOCK_MAX_ITEMS = 5;
     let activeDockOrder = ['audio', 'aktuality', 'kalendar', 'vzkazy', 'nastaveni'];
     let isEditingDock = false;
 
@@ -5967,6 +6221,11 @@ function listenToChatMessages(chatId) {
             if (localStorage.getItem('sbor_dock_vzkazy_added') !== 'true') {
                 if (!activeDockOrder.includes('vzkazy')) activeDockOrder.splice(Math.max(0, activeDockOrder.indexOf('nastaveni')), 0, 'vzkazy');
                 localStorage.setItem('sbor_dock_vzkazy_added', 'true');
+            }
+            // Nejvýš 5 ikonek: starší uložená lišta mohla mít ještě Cvičení
+            while (activeDockOrder.length > DOCK_MAX_ITEMS) {
+                const drop = activeDockOrder.includes('cviceni') ? 'cviceni' : activeDockOrder.filter(id => id !== 'nastaveni').pop();
+                activeDockOrder = activeDockOrder.filter(id => id !== drop);
             }
         } catch (e) {}
         renderRealDock();
@@ -5990,6 +6249,8 @@ function listenToChatMessages(chatId) {
             dock.appendChild(btn);
         });
         if (typeof setAnonBadge === 'function') setAnonBadge(window.lastAnonBadgeCount || 0);
+        const practiceBack = document.getElementById('practice-back-btn');
+        if (practiceBack) practiceBack.style.display = activeDockOrder.includes('cviceni') ? 'none' : '';
         const msgCard = document.getElementById('settings-messages-card');
         if (msgCard) msgCard.style.display = activeDockOrder.includes('vzkazy') ? 'none' : 'block';
     }
@@ -6050,8 +6311,17 @@ function listenToChatMessages(chatId) {
                 ghost.remove();
 
                 const dockRect = document.querySelector('.nav-dock').getBoundingClientRect();
+                const wasInDock = activeDockOrder.includes(tabId);
                 activeDockOrder = activeDockOrder.filter(id => id !== tabId);
 
+                if (ev.clientY >= dockRect.top - 30 && !wasInDock && activeDockOrder.length >= DOCK_MAX_ITEMS) {
+                    // Lišta je plná – ikonku nepřidáme
+                    triggerHaptic('heavy');
+                    renderRealDock();
+                    renderInactivePool();
+                    showAppAlert('Ve spodní liště může být nejvýš 5 ikonek. Nejdřív jednu z lišty vytáhni nahoru.', 'Lišta je plná');
+                    return;
+                }
                 if (ev.clientY >= dockRect.top - 30) {
                     const dockBtns = Array.from(document.querySelectorAll('.nav-dock .nav-item'));
                     let insertIdx = activeDockOrder.length;
