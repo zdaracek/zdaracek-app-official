@@ -6004,9 +6004,21 @@ function listenToChatMessages(chatId) {
         renderStreakWidget();
     }
 
+    // Kolik dní v řadě opravdu platí: řada končí dnes nebo včera, jinak je přerušená.
+    function getEffectiveStreak(data) {
+        const streak = data.currentStreak || 0;
+        if (!streak || !data.lastActiveDate) return { streak: 0, endOffset: 0 };
+        const today = new Date();
+        const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
+        if (data.lastActiveDate === today.toDateString()) return { streak, endOffset: 0 };
+        if (data.lastActiveDate === yesterday.toDateString()) return { streak, endOffset: 1 };
+        return { streak: 0, endOffset: 0 };
+    }
+
     function renderStreakWidget() {
         const data = JSON.parse(localStorage.getItem('sbor_gamification_data') || '{}');
-        const streak = data.currentStreak || 0;
+        const eff = getEffectiveStreak(data);
+        const streak = eff.streak;
 
         document.getElementById('streak-badge-text').innerText = `${streak} ${streak === 1 ? 'den v řadě' : streak >= 2 && streak <= 4 ? 'dny v řadě' : 'dní v řadě'}`;
 
@@ -6018,8 +6030,10 @@ function listenToChatMessages(chatId) {
         const daysNames = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
         const todayIndex = (new Date().getDay() + 6) % 7; // 0 = Pondělí, 6 = Neděle
 
+        // Poslední den řady (dnes, nebo včera, když se dnes ještě nehrálo)
+        const lastIndex = todayIndex - eff.endOffset;
         for (let i = 0; i < 7; i++) {
-            const isCompleted = i <= todayIndex && i >= (todayIndex - Math.min(streak - 1, todayIndex));
+            const isCompleted = streak > 0 && i <= lastIndex && i > lastIndex - streak;
             
             const dayDiv = document.createElement('div');
             dayDiv.className = 'streak-day-item';
