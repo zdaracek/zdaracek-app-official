@@ -2286,6 +2286,12 @@
                         <p id="teacher-auth-status" style="font-size: 0.8rem; margin-top: 8px; font-weight: 700;"></p>
                     </div>
 
+                    <div id="editor-options-wrapper" style="display:none; margin-top:15px; border-top: 1px dashed var(--card-border); padding-top: 15px;">
+                        <p style="font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 6px;">Jsi přihlášen jako správce aktualit</p>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Můžeš přidávat, upravovat a mazat aktuality a odpovídat na dotazy pod nimi. Vzkazy a omluvenky zpěváků vidí jen sbormistři.</p>
+                        <button class="voice-btn" style="width:100%; background: rgba(255, 59, 48, 0.15); color: #ff3b30; border-color: transparent;" onclick="logoutTeacher()">Odhlásit správce</button>
+                    </div>
+
                     <div id="teacher-options-wrapper" style="display:none; margin-top:15px; border-top: 1px dashed var(--card-border); padding-top: 15px;">
                         <p style="font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 10px;">Jsi přihlášen jako učitel</p>
                         <div id="usage-stats-box" style="background: rgba(127,127,127,0.08); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;">
@@ -3734,6 +3740,7 @@
             if (!list) return;
             const myUid = auth.currentUser ? auth.currentUser.uid : '';
             const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
+            const canModerate = canEditNews();
             if (newsQuestionsList.length === 0) {
                 list.innerHTML = '<p style="font-size:0.85rem; color: var(--text-muted);">Zatím žádný dotaz.</p>';
                 return;
@@ -3742,14 +3749,14 @@
                 const mine = q.uid === myUid;
                 const date = q.createdAt && q.createdAt.toDate ? q.createdAt.toDate() : new Date();
                 const time = date.toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-                const who = q.teacher
-                    ? `<b style="color: var(--primary);">${escapeQuestionText(q.name)}</b> <span style="font-size:0.68rem; background: var(--primary); color:#fff; border-radius:8px; padding:1px 6px;">sbormistr</span>`
+                const who = (q.teacher || q.editor)
+                    ? `<b style="color: var(--primary);">${escapeQuestionText(q.name)}</b> <span style="font-size:0.68rem; background: var(--primary); color:#fff; border-radius:8px; padding:1px 6px;">${q.teacher ? 'sbormistr' : 'správce'}</span>`
                     : `<b>${escapeQuestionText(q.name)}</b>${q.voice ? ` <span style="color: var(--text-muted);">· ${escapeQuestionText(q.voice)}</span>` : ''}`;
                 const actions = [];
-                if (mine || isTeacher) actions.push(`<button class="btn-news-action btn-news-delete" style="width:26px; height:26px;" title="Smazat" onclick="deleteNewsQuestion('${q.id}')">🗑</button>`);
+                if (mine || canModerate) actions.push(`<button class="btn-news-action btn-news-delete" style="width:26px; height:26px;" title="Smazat" onclick="deleteNewsQuestion('${q.id}')">🗑</button>`);
                 if (isTeacher && !mine && !q.teacher) actions.push(`<button class="btn-news-action" style="width:26px; height:26px;" title="Zakázat tomuto telefonu psát dotazy" onclick="blockQuestionAuthor('${q.id}')">🚫</button>`);
                 return `
-                    <div style="padding: 10px 12px; border-radius: 14px; background: ${q.teacher ? 'var(--primary-glow, rgba(130,34,45,0.08))' : 'rgba(127,127,127,0.08)'}; ${q.teacher ? 'border: 1px solid var(--primary);' : ''}">
+                    <div style="padding: 10px 12px; border-radius: 14px; background: ${(q.teacher || q.editor) ? 'var(--primary-glow, rgba(130,34,45,0.08))' : 'rgba(127,127,127,0.08)'}; ${(q.teacher || q.editor) ? 'border: 1px solid var(--primary);' : ''}">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.78rem; margin-bottom:3px;">
                             <span>${who}</span>
                             <span style="display:flex; gap:4px; align-items:center; color: var(--text-muted); white-space:nowrap;">${time} ${actions.join('')}</span>
@@ -3779,6 +3786,7 @@
                     createdAt: firebase.firestore.FieldValue.serverTimestamp()
                 };
                 if (isTeacher) q.teacher = true;
+                else if (localStorage.getItem('sbor_is_editor') === 'true' && await hasEditorAccess()) q.editor = true;
                 newsQuestionLastSend = Date.now();
                 input.value = '';
                 input.style.height = 'auto';
@@ -3979,7 +3987,7 @@
                 return;
             }
 
-            const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
+            const isTeacher = canEditNews();
 
             filteredNews.forEach((item, index) => {
                 const card = document.createElement('div');
@@ -4253,7 +4261,27 @@
             URL.revokeObjectURL(url);
         }
 
+        // Správce aktualit: smí psát aktuality, ale nevidí vzkazy, omluvenky ani počítadlo
+        function canEditNews() {
+            return localStorage.getItem('sbor_is_teacher') === 'true' || localStorage.getItem('sbor_is_editor') === 'true';
+        }
+
+        function setEditor(isEditor) {
+            localStorage.setItem('sbor_is_editor', isEditor ? 'true' : 'false');
+        }
+
+        async function hasEditorAccess() {
+            try {
+                await db.collection('editor_check').doc('me').get({ source: 'server' });
+                return true;
+            } catch (err) {
+                if (err.code === 'permission-denied') return false;
+                throw err;
+            }
+        }
+
         function setTeacher(isTeacher) {
+            if (isTeacher) localStorage.setItem('sbor_is_editor', 'false');
             localStorage.setItem('sbor_is_teacher', isTeacher ? 'true' : 'false');
             initTeacherState();
             renderNewsList();
@@ -4284,8 +4312,12 @@
                 await auth.signInWithPopup(provider);
                 if (await hasTeacherAccess()) {
                     setTeacher(true);
+                } else if (await hasEditorAccess()) {
+                    setEditor(true);
+                    setTeacher(false);
                 } else {
                     await auth.signOut();
+                    setEditor(false);
                     setTeacher(false);
                     status.style.color = '#ff3b30';
                     status.innerText = 'Tento účet nemá učitelský přístup.';
@@ -4307,6 +4339,7 @@
             if (teacherChatsUnsubscribe) { teacherChatsUnsubscribe(); teacherChatsUnsubscribe = null; }
             document.getElementById('anon-conversations-container').innerHTML = '';
             await auth.signOut();
+            setEditor(false);
             setTeacher(false);
         }
 
@@ -4314,11 +4347,13 @@
         async function verifyTeacherOnStart() {
             const user = await authReady;
             if (!user || user.isAnonymous) {
-                if (localStorage.getItem('sbor_is_teacher') === 'true') setTeacher(false);
+                if (canEditNews()) { setEditor(false); setTeacher(false); }
                 return;
             }
             try {
-                setTeacher(await hasTeacherAccess());
+                const teacher = await hasTeacherAccess();
+                setEditor(!teacher && await hasEditorAccess());
+                setTeacher(teacher);
             } catch (err) {
                 console.warn('Učitelský přístup se nepodařilo ověřit:', err);
             }
@@ -4326,12 +4361,14 @@
 
         function initTeacherState() {
             const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
-            document.getElementById('btn-add-news-trigger').style.display = isTeacher ? 'flex' : 'none';
+            const isEditor = !isTeacher && localStorage.getItem('sbor_is_editor') === 'true';
+            document.getElementById('btn-add-news-trigger').style.display = (isTeacher || isEditor) ? 'flex' : 'none';
+            document.getElementById('editor-options-wrapper').style.display = isEditor ? 'block' : 'none';
             document.getElementById('btn-add-song-trigger').style.display = isTeacher ? 'flex' : 'none';
             document.getElementById('btn-add-rhythm-trigger').style.display = isTeacher ? 'flex' : 'none';
             document.getElementById('teacher-options-wrapper').style.display = isTeacher ? 'block' : 'none';
             if (isTeacher) loadUsageStats();
-            document.getElementById('teacher-login-box').style.display = isTeacher ? 'none' : 'block';
+            document.getElementById('teacher-login-box').style.display = (isTeacher || isEditor) ? 'none' : 'block';
             
             const isTeacherMode = localStorage.getItem('sbor_teacher_mode') === 'true';
             const toggle = document.getElementById('teacher-mode-toggle');
