@@ -2119,6 +2119,13 @@
                     <button class="voice-btn" style="width:100%; margin-top:12px;" onclick="openWelcomeModal()">Upravit profil</button>
                 </div>
 
+                <!-- Vzkazy, když nejsou ve spodní liště -->
+                <div class="card glass" id="settings-messages-card" style="display:none;">
+                    <h3 style="padding-right:0;">Vzkazy sbormistrům</h3>
+                    <p style="font-size: 0.85rem;">Ikonku Vzkazy máš odebranou ze spodní lišty. Vrátíš ji v úpravě lišty, nebo vzkazy otevři tady.</p>
+                    <button class="voice-btn" style="width:100%; margin-top:12px;" onclick="openAnonymousChatModal()">Otevřít vzkazy <span id="settings-messages-count"></span></button>
+                </div>
+
                 <!-- Ladička a rytmy (dříve karta Cvičení ve spodní liště) -->
                 <div class="card glass">
                     <h3 style="padding-right:0;">Ladička a rytmy</h3>
@@ -3791,6 +3798,8 @@
         var lastAnonBadgeCount = 0;
         function setAnonBadge(count) {
             lastAnonBadgeCount = count;
+            const cardCount = document.getElementById('settings-messages-count');
+            if (cardCount) cardCount.innerText = count > 0 ? '(' + count + ')' : '';
             const badge = document.getElementById('anon-chat-badge');
             if (!badge) return;
             badge.innerText = count > 9 ? '9+' : String(count);
@@ -5954,8 +5963,11 @@ function listenToChatMessages(chatId) {
             const saved = JSON.parse(localStorage.getItem('sbor_dock_order'));
             // Karta Cvičení se přesunula do Nastavení
             if (Array.isArray(saved) && saved.includes('nastaveni')) activeDockOrder = saved.filter(id => DOCK_ITEMS_CONFIG[id]);
-            // Vzkazy sbormistrům jsou v liště vždy (dřív plovoucí tlačítko)
-            if (!activeDockOrder.includes('vzkazy')) activeDockOrder.splice(Math.max(0, activeDockOrder.indexOf('nastaveni')), 0, 'vzkazy');
+            // Vzkazy (dřív plovoucí tlačítko) přidáme do uložené lišty jen jednou; když je pak někdo odebere, nevracíme je
+            if (localStorage.getItem('sbor_dock_vzkazy_added') !== 'true') {
+                if (!activeDockOrder.includes('vzkazy')) activeDockOrder.splice(Math.max(0, activeDockOrder.indexOf('nastaveni')), 0, 'vzkazy');
+                localStorage.setItem('sbor_dock_vzkazy_added', 'true');
+            }
         } catch (e) {}
         renderRealDock();
     }
@@ -5971,19 +5983,21 @@ function listenToChatMessages(chatId) {
             btn.className = 'nav-item' + (document.getElementById('tab-' + tabId)?.classList.contains('active') ? ' active' : '');
             btn.id = cfg.btnId;
             btn.innerHTML = `${cfg.svg}<span>${cfg.label}</span>${tabId === 'nastaveni' ? '<div class="update-dot" id="update-notification-dot"></div>' : ''}${tabId === 'vzkazy' ? '<div id="anon-chat-badge" style="position:absolute; top:2px; right:6px; min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; background:#ff3b30; color:#fff; font-size:0.65rem; font-weight:800; line-height:16px; text-align:center; border-radius:9px; border:1.5px solid #fff; display:none;"></div>' : ''}`;
-            const locked = tabId === 'nastaveni' || tabId === 'vzkazy';
+            const locked = tabId === 'nastaveni';
             if (!isEditingDock) btn.onclick = tabId === 'vzkazy' ? () => openAnonymousChatModal() : (e) => switchTab(tabId, e);
             else if (!locked) attachDragEvents(btn, tabId);
             else btn.style.opacity = '0.5';
             dock.appendChild(btn);
         });
         if (typeof setAnonBadge === 'function') setAnonBadge(window.lastAnonBadgeCount || 0);
+        const msgCard = document.getElementById('settings-messages-card');
+        if (msgCard) msgCard.style.display = activeDockOrder.includes('vzkazy') ? 'none' : 'block';
     }
 
     function renderInactivePool() {
         const pool = document.getElementById('dock-inactive-pool');
         pool.innerHTML = '';
-        const inactiveIds = Object.keys(DOCK_ITEMS_CONFIG).filter(id => !activeDockOrder.includes(id) && id !== 'vzkazy');
+        const inactiveIds = Object.keys(DOCK_ITEMS_CONFIG).filter(id => !activeDockOrder.includes(id));
         if (inactiveIds.length === 0) {
             pool.innerHTML = '<span style="color:var(--text-muted); font-size:0.82rem; align-self:center;">Všechny záložky jsou v liště</span>';
             return;
