@@ -3762,7 +3762,7 @@
                     if (voices[d.voice] !== undefined) voices[d.voice]++;
                 });
                 box.innerHTML = `
-                    Otevřelo ji: <b>${total}</b> telefonů<br>
+                    Otevřelo ji: <b>${total}</b> ${total === 1 ? 'telefon' : (total >= 2 && total <= 4 ? 'telefony' : 'telefonů')}<br>
                     Přidalo si ji na plochu: <b>${installed}</b><br>
                     Aktivní tento týden: <b>${week}</b><br>
                     <span style="color: var(--text-muted);">Soprán ${voices['Soprán']} · Alt ${voices['Alt']} · Tenor ${voices['Tenor']} · Bas ${voices['Bas']}</span>`;
