@@ -2679,15 +2679,20 @@
             <div id="anon-conversations-container"></div>
         </div>
         
-        <!-- Samotné okno chatu (zprávy + vstup) -->
-        <div id="anon-chat-messages-view" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
-            <div id="anon-chat-intro" style="display:none; background: rgba(127,127,127,0.08); border-radius: 14px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 6px;">
-                <div style="font-size: 1rem; font-weight: 800; margin-bottom: 6px;">🙈 Tenhle vzkaz je anonymní</div>
+        <!-- Výběr, komu zpěvák píše -->
+        <div id="anon-recipient-view" style="flex: 1; overflow-y: auto; display: none;">
+            <div style="background: rgba(127,127,127,0.08); border-radius: 14px; padding: 12px 14px; font-size: 0.85rem; line-height: 1.5; margin-bottom: 14px;">
+                <div style="font-size: 1rem; font-weight: 800; margin-bottom: 6px;">🙈 Vzkazy jsou anonymní</div>
                 Sbormistři <b>neuvidí tvoje jméno</b> ani to, kdo jsi. Vidí jen „Anonym“ a text.<br>
-                🔒 Vzkaz si přečtou <b>jen sbormistři</b>, ostatní děti ne.<br>
-                ✉️ Napiš klidně dotaz, nápad nebo cokoliv, co tě trápí.<br>
+                🔒 Vzkaz si přečte <b>jen ten, komu ho pošleš</b>. Ostatní děti ani druhý sbormistr ho neuvidí.<br>
                 ✍️ Když chceš, aby věděli, kdo píše (třeba omluva ze zkoušky), <b>podepiš se</b>.
             </div>
+            <p style="font-weight: 800; margin-bottom: 10px;">Komu chceš napsat?</p>
+            <div id="anon-recipient-buttons" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <!-- Samotné okno chatu (zprávy + vstup) -->
+        <div id="anon-chat-messages-view" style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
             <div id="anon-messages-scroll-area" style="flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
                 <!-- Zprávy se načtou sem -->
             </div>
@@ -3679,11 +3684,12 @@
         }
 
         // === ČERVENÁ TEČKA U VZKAZŮ ===
-        // Sbormistři: počet konverzací, kde poslední zprávu napsal zpěvák (čeká na odpověď).
+        // Sbormistr: počet konverzací pro něj (nebo pro oba), kde poslední zprávu napsal zpěvák.
         // Zpěvák: počet odpovědí sbormistrů, které ještě neviděl.
-        let anonUnreadUnsub = null;
+        let anonUnreadUnsubs = [];
         let anonUnreadMode = null;
-        let anonLastTeacherReplyTs = 0;
+        let anonUnreadByRecipient = {};
+        let anonLastReplyTs = {};
 
         function setAnonBadge(count) {
             const badge = document.getElementById('anon-chat-badge');
@@ -3692,38 +3698,61 @@
             badge.style.display = count > 0 ? 'block' : 'none';
         }
 
-        function markAnonRepliesSeen() {
-            if (anonLastTeacherReplyTs) localStorage.setItem('sbor_anon_seen_ts', String(anonLastTeacherReplyTs));
-            if (anonUnreadMode === 'student') setAnonBadge(0);
+        function sumAnonUnread() {
+            return Object.values(anonUnreadByRecipient).reduce((a, b) => a + b, 0);
+        }
+
+        function markAnonRepliesSeen(chatId) {
+            if (!chatId) return;
+            if (anonLastReplyTs[chatId]) {
+                const seen = JSON.parse(localStorage.getItem('sbor_anon_seen') || '{}');
+                seen[chatId] = anonLastReplyTs[chatId];
+                localStorage.setItem('sbor_anon_seen', JSON.stringify(seen));
+            }
+            if (anonUnreadMode === 'student') {
+                anonUnreadByRecipient[anonRecipientOf(chatId)] = 0;
+                setAnonBadge(sumAnonUnread());
+            }
         }
 
         function startAnonUnreadWatcher() {
             const mode = localStorage.getItem('sbor_is_teacher') === 'true' ? 'teacher' : 'student';
-            if (anonUnreadMode === mode && anonUnreadUnsub) return;
-            if (anonUnreadUnsub) { try { anonUnreadUnsub(); } catch (e) {} anonUnreadUnsub = null; }
+            if (anonUnreadMode === mode && anonUnreadUnsubs.length) return;
+            anonUnreadUnsubs.forEach(u => { try { u(); } catch (e) {} });
+            anonUnreadUnsubs = [];
             anonUnreadMode = mode;
+            anonUnreadByRecipient = {};
             setAnonBadge(0);
             ensureUser().then(user => {
                 if (anonUnreadMode !== mode) return;
                 if (mode === 'teacher') {
-                    anonUnreadUnsub = db.collection('anonymous_chats').onSnapshot(snapshot => {
+                    const me = myTeacherKey();
+                    if (me === 'nikdo') return;
+                    anonUnreadUnsubs.push(db.collection('anonymous_chats').where('to', 'in', ['oba', me]).onSnapshot(snapshot => {
                         let waiting = 0;
                         snapshot.forEach(doc => {
                             const msgs = doc.data().messages || [];
                             if (msgs.length && msgs[msgs.length - 1].sender !== 'teacher') waiting++;
                         });
                         setAnonBadge(waiting);
-                    }, () => {});
+                    }, () => {}));
                 } else {
-                    anonUnreadUnsub = db.collection('anonymous_chats').doc(user.uid).onSnapshot(doc => {
-                        const msgs = doc.exists ? (doc.data().messages || []) : [];
-                        const seen = parseInt(localStorage.getItem('sbor_anon_seen_ts') || '0', 10);
-                        const replies = msgs.filter(m => m.sender === 'teacher');
-                        anonLastTeacherReplyTs = replies.length ? Math.max(...replies.map(m => m.timestamp || 0)) : 0;
-                        const open = document.getElementById('anonymous-chat-modal').classList.contains('active');
-                        if (open) { markAnonRepliesSeen(); return; }
-                        setAnonBadge(replies.filter(m => (m.timestamp || 0) > seen).length);
-                    }, () => {});
+                    ['schmidt', 'mokra', 'oba'].forEach(to => {
+                        const chatId = anonChatId(user.uid, to);
+                        anonUnreadUnsubs.push(db.collection('anonymous_chats').doc(chatId).onSnapshot(doc => {
+                            const msgs = doc.exists ? (doc.data().messages || []) : [];
+                            const seen = JSON.parse(localStorage.getItem('sbor_anon_seen') || '{}')[chatId] || 0;
+                            const replies = msgs.filter(m => m.sender === 'teacher');
+                            anonLastReplyTs[chatId] = replies.length ? Math.max(...replies.map(m => m.timestamp || 0)) : 0;
+                            if (activeChatDeviceId === chatId && document.getElementById('anonymous-chat-modal').classList.contains('active')) {
+                                markAnonRepliesSeen(chatId);
+                                return;
+                            }
+                            anonUnreadByRecipient[to] = replies.filter(m => (m.timestamp || 0) > seen).length;
+                            setAnonBadge(sumAnonUnread());
+                            if (document.getElementById('anon-recipient-view').style.display === 'block') showAnonRecipientChooser();
+                        }, () => {}));
+                    });
                 }
             }).catch(() => {});
         }
@@ -5490,169 +5519,219 @@ function openInsertSongLinkModal() {
                 audioObject.currentTime = parseFloat(scrubber.value);
             }
         }
+// === ANONYMNÍ VZKAZY SBORMISTRŮM ===
+// Konverzace: {uid} = oběma, {uid}__schmidt = p. uč. Schmidtovi, {uid}__mokra = p. uč. Mokré.
+const ANON_RECIPIENTS = {
+    schmidt: { label: 'Pan učitel Schmidt', dative: 'p. uč. Schmidtovi', short: 'p. uč. Schmidt', email: 'dpszdaracek@gmail.com', icon: '👨‍🏫' },
+    mokra:   { label: 'Paní učitelka Mokrá', dative: 'p. uč. Mokré', short: 'p. uč. Mokrá', email: 'marie.mokra@gmail.com', icon: '👩‍🏫' },
+    oba:     { label: 'Oběma sbormistrům', dative: 'oběma sbormistrům', short: 'sbormistr', email: null, icon: '👥' }
+};
 let activeChatDeviceId = null;
+let activeChatRecipient = null;
 let chatUnsubscribe = null;
 let teacherChatsUnsubscribe = null;
+
+function anonChatId(uid, to) { return to === 'oba' ? uid : uid + '__' + to; }
+function anonRecipientOf(chatId) { return chatId.endsWith('__schmidt') ? 'schmidt' : (chatId.endsWith('__mokra') ? 'mokra' : 'oba'); }
+function myTeacherKey() {
+    const email = auth.currentUser && auth.currentUser.email;
+    const key = Object.keys(ANON_RECIPIENTS).find(k => ANON_RECIPIENTS[k].email && ANON_RECIPIENTS[k].email === email);
+    return key || 'nikdo';
+}
+
+function showAnonView(view) {
+    document.getElementById('anon-teacher-list-view').style.display = view === 'teacher-list' ? 'block' : 'none';
+    document.getElementById('anon-recipient-view').style.display = view === 'recipients' ? 'block' : 'none';
+    document.getElementById('anon-chat-messages-view').style.display = view === 'chat' ? 'flex' : 'none';
+}
 
 async function openAnonymousChatModal() {
     triggerHaptic('light');
     const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
-    
     document.getElementById('anonymous-chat-modal').classList.add('active');
+    document.getElementById('anon-chat-back-btn').style.display = 'none';
+    if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
 
     if (isTeacher) {
-        document.getElementById('anon-teacher-list-view').style.display = 'block';
-        document.getElementById('anon-chat-messages-view').style.display = 'none';
-        document.getElementById('anon-chat-back-btn').style.display = 'none';
+        showAnonView('teacher-list');
         document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy od zpěváků';
-        document.getElementById('anon-chat-intro').style.display = 'none';
         loadTeacherConversations();
     } else {
-        document.getElementById('anon-teacher-list-view').style.display = 'none';
-        document.getElementById('anon-chat-messages-view').style.display = 'flex';
-        document.getElementById('anon-chat-back-btn').style.display = 'none';
-        document.getElementById('anon-chat-modal-title').innerText = 'Anonymní vzkaz sbormistrům';
-        markAnonRepliesSeen();
-        document.getElementById('anon-chat-intro').style.display = 'block';
-        activeChatDeviceId = null;
-        document.getElementById('anon-messages-scroll-area').innerHTML = '';
-        try {
-            activeChatDeviceId = (await ensureUser()).uid;
-            listenToChatMessages(activeChatDeviceId);
-        } catch (err) {
-            showAppAlert(translateErrorToCzech(err), 'Vzkazy');
-        }
+        showAnonRecipientChooser();
+    }
+}
+
+function showAnonRecipientChooser() {
+    if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
+    activeChatDeviceId = null;
+    activeChatRecipient = null;
+    showAnonView('recipients');
+    document.getElementById('anon-chat-back-btn').style.display = 'none';
+    document.getElementById('anon-chat-modal-title').innerText = 'Anonymní vzkaz';
+    const box = document.getElementById('anon-recipient-buttons');
+    box.innerHTML = '';
+    ['schmidt', 'mokra', 'oba'].forEach(key => {
+        const rcp = ANON_RECIPIENTS[key];
+        const unread = anonUnreadByRecipient[key] || 0;
+        const btn = document.createElement('button');
+        btn.className = 'voice-btn';
+        btn.style.cssText = 'width:100%; display:flex; align-items:center; gap:12px; padding:14px 16px; text-align:left; font-size:1rem;';
+        btn.innerHTML = `<span style="font-size:1.5rem;">${rcp.icon}</span><span style="flex:1; font-weight:700;">${rcp.label}</span>` +
+            (unread ? `<span style="background:#ff3b30; color:#fff; border-radius:11px; min-width:22px; padding:1px 7px; font-size:0.78rem; font-weight:800;">${unread}</span>` : '<span style="color: var(--text-muted);">→</span>');
+        btn.onclick = () => openStudentChat(key);
+        box.appendChild(btn);
+    });
+}
+
+async function openStudentChat(to) {
+    triggerHaptic('light');
+    activeChatRecipient = to;
+    showAnonView('chat');
+    document.getElementById('anon-chat-back-btn').style.display = 'block';
+    document.getElementById('anon-chat-modal-title').innerText = 'Anonymně ' + ANON_RECIPIENTS[to].dative;
+    document.getElementById('anon-message-input').placeholder = 'Napiš anonymní vzkaz...';
+    document.getElementById('anon-messages-scroll-area').innerHTML = '';
+    try {
+        const uid = (await ensureUser()).uid;
+        activeChatDeviceId = anonChatId(uid, to);
+        listenToChatMessages(activeChatDeviceId);
+        markAnonRepliesSeen(activeChatDeviceId);
+    } catch (err) {
+        showAppAlert(translateErrorToCzech(err), 'Vzkazy');
     }
 }
 
 function closeAnonymousChatModal() {
     triggerHaptic('light');
-    if (chatUnsubscribe) chatUnsubscribe();
+    if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
+    if (teacherChatsUnsubscribe) { teacherChatsUnsubscribe(); teacherChatsUnsubscribe = null; }
+    activeChatDeviceId = null;
     document.getElementById('anonymous-chat-modal').classList.remove('active');
 }
 
 function loadTeacherConversations() {
     if (teacherChatsUnsubscribe) teacherChatsUnsubscribe();
-    teacherChatsUnsubscribe = db.collection('anonymous_chats').orderBy('lastUpdated', 'desc').onSnapshot(snapshot => {
-        const container = document.getElementById('anon-conversations-container');
+    const container = document.getElementById('anon-conversations-container');
+    const me = myTeacherKey();
+    if (me === 'nikdo') {
+        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Tenhle účet nemá přiřazené vzkazy.</p>';
+        return;
+    }
+    teacherChatsUnsubscribe = db.collection('anonymous_chats').where('to', 'in', ['oba', me]).onSnapshot(snapshot => {
         container.innerHTML = '';
-
-        if (snapshot.empty) {
-        container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Žádné zprávy od žáků.</p>';
+        const docs = [];
+        snapshot.forEach(doc => docs.push(doc));
+        const ms = d => { const t = d.data().lastUpdated; return t && t.toMillis ? t.toMillis() : 0; };
+        docs.sort((a, b) => ms(b) - ms(a));
+        if (docs.length === 0) {
+            container.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Žádné vzkazy od zpěváků.</p>';
             return;
         }
-
-        let index = 1;
-        snapshot.forEach(doc => {
+        docs.forEach((doc, idx) => {
             const data = doc.data();
-            const devId = doc.id;
-            const lastMsg = data.lastMessage || 'Nová konverzace';
-            const label = `Anonym #${index}`;
             const msgs = data.messages || [];
             const waiting = msgs.length > 0 && msgs[msgs.length - 1].sender !== 'teacher';
-            
+            const forWhom = data.to === 'oba' ? '👥 oběma' : '🔒 jen tobě';
+            const label = `Anonym #${docs.length - idx}`;
             const item = document.createElement('div');
             item.className = 'chat-conv-item';
             item.innerHTML = `
-                <div>
-                    <div style="font-weight: 700; color: var(--primary);">${label}</div>
-                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;" data-last-message></div>
+                <div style="min-width:0;">
+                    <div style="font-weight: 700; color: var(--primary);">${label} <span style="font-size:0.72rem; font-weight:600; color: var(--text-muted);">${forWhom}</span></div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" data-last-message></div>
                 </div>
                 <div style="font-size: 0.75rem; white-space: nowrap; ${waiting ? 'color:#ff3b30; font-weight:800;' : 'color: var(--text-muted);'}">${waiting ? '● Čeká na odpověď' : 'Zobrazit →'}</div>
             `;
             // Text od zpěváka vkládáme jako prostý text, nikdy jako HTML
-            item.querySelector('[data-last-message]').textContent = lastMsg;
-            item.onclick = () => openTeacherChatRoom(devId, label);
+            item.querySelector('[data-last-message]').textContent = data.lastMessage || 'Nová konverzace';
+            item.onclick = () => openTeacherChatRoom(doc.id, label);
             container.appendChild(item);
-            index++;
         });
     }, err => showAppAlert(translateErrorToCzech(err), 'Vzkazy'));
 }
 
-function openTeacherChatRoom(deviceId, title) {
+function openTeacherChatRoom(chatId, title) {
     triggerHaptic('light');
-    activeChatDeviceId = deviceId;
-    document.getElementById('anon-teacher-list-view').style.display = 'none';
-    document.getElementById('anon-chat-messages-view').style.display = 'flex';
+    activeChatDeviceId = chatId;
+    activeChatRecipient = anonRecipientOf(chatId);
+    showAnonView('chat');
     document.getElementById('anon-chat-back-btn').style.display = 'block';
     document.getElementById('anon-chat-modal-title').innerText = title;
-    listenToChatMessages(deviceId);
+    document.getElementById('anon-message-input').placeholder = 'Napiš odpověď...';
+    listenToChatMessages(chatId);
 }
 
 function backToAnonChatList() {
     triggerHaptic('light');
-    if (chatUnsubscribe) chatUnsubscribe();
+    if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
     activeChatDeviceId = null;
-    document.getElementById('anon-teacher-list-view').style.display = 'block';
-    document.getElementById('anon-chat-messages-view').style.display = 'none';
     document.getElementById('anon-chat-back-btn').style.display = 'none';
-    document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy od zpěváků';
+    if (localStorage.getItem('sbor_is_teacher') === 'true') {
+        showAnonView('teacher-list');
+        document.getElementById('anon-chat-modal-title').innerText = 'Vzkazy od zpěváků';
+    } else {
+        showAnonRecipientChooser();
+    }
 }
 
-function listenToChatMessages(deviceId) {
+function listenToChatMessages(chatId) {
     if (chatUnsubscribe) chatUnsubscribe();
-
     const scrollArea = document.getElementById('anon-messages-scroll-area');
-    
-    chatUnsubscribe = db.collection('anonymous_chats').doc(deviceId).onSnapshot(doc => {
+    const isTeacherView = localStorage.getItem('sbor_is_teacher') === 'true';
+    chatUnsubscribe = db.collection('anonymous_chats').doc(chatId).onSnapshot(doc => {
         scrollArea.innerHTML = '';
-        if (!doc.exists) {
-            scrollArea.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-top:20px;">Napiš první vzkaz...</p>';
-            return;
-        }
-
-        const data = doc.data();
-        const messages = data.messages || [];
-
+        const messages = doc.exists ? (doc.data().messages || []) : [];
         if (messages.length === 0) {
             scrollArea.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem; text-align:center; margin-top:20px;">Napiš první vzkaz...</p>';
             return;
         }
-
         messages.forEach(msg => {
-            const bubble = document.createElement('div');
             const isTeacherMsg = msg.sender === 'teacher';
+            if (isTeacherMsg && msg.by && ANON_RECIPIENTS[msg.by]) {
+                const who = document.createElement('div');
+                who.style.cssText = 'font-size:0.7rem; color: var(--text-muted); margin-top:4px;' + (isTeacherView ? 'align-self:flex-end;' : '');
+                who.innerText = ANON_RECIPIENTS[msg.by].short;
+                scrollArea.appendChild(who);
+            }
+            const bubble = document.createElement('div');
             bubble.className = 'chat-bubble ' + (isTeacherMsg ? 'teacher-msg' : 'student-msg');
             bubble.innerText = msg.text;
             scrollArea.appendChild(bubble);
         });
-
         scrollArea.scrollTop = scrollArea.scrollHeight;
+        if (!isTeacherView) markAnonRepliesSeen(chatId);
     }, err => showAppAlert(translateErrorToCzech(err), 'Vzkazy'));
 }
 
     async function sendAnonymousMessage() {
         const input = document.getElementById('anon-message-input');
         const text = input.value.trim();
-        if (!text || !activeChatDeviceId) return;
+        const chatId = activeChatDeviceId;
+        if (!text || !chatId) return;
 
         input.value = '';
         triggerHaptic('light');
 
         const isTeacher = localStorage.getItem('sbor_is_teacher') === 'true';
-        const senderType = isTeacher ? 'teacher' : 'student';
-
-        const chatRef = db.collection('anonymous_chats').doc(activeChatDeviceId);
+        const message = { sender: isTeacher ? 'teacher' : 'student', text: text, timestamp: Date.now() };
+        if (isTeacher) message.by = myTeacherKey();
+        const chatRef = db.collection('anonymous_chats').doc(chatId);
 
         try {
-            await db.runTransaction(async (transaction) => {
-                const doc = await transaction.get(chatRef);
-                let messages = [];
-                if (doc.exists && doc.data().messages) {
-                    messages = doc.data().messages;
-                }
-
-                messages.push({
-                    sender: senderType,
-                    text: text,
-                    timestamp: Date.now()
-                });
-
-                transaction.set(chatRef, {
-                    messages: messages,
-                    lastMessage: text,
-                    lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
-                }, { merge: true });
+            // Konverzaci, která ještě neexistuje, zpěvák číst nesmí – proto čtení zkusíme zvlášť
+            let messages = [];
+            try {
+                const doc = await chatRef.get({ source: 'server' });
+                if (doc.exists && doc.data().messages) messages = doc.data().messages;
+            } catch (e) {
+                if (!(e && e.code === 'permission-denied')) throw e;
+            }
+            messages.push(message);
+            await chatRef.set({
+                messages: messages,
+                lastMessage: text,
+                lastUpdated: firebase.firestore.FieldValue.serverTimestamp(),
+                to: anonRecipientOf(chatId)
             });
         } catch (err) {
             input.value = text; // vzkaz se neztratí
