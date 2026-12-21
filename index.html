@@ -627,6 +627,10 @@
         }
 
         .nav-item svg { width: 22px; height: 22px; transition: transform 0.3s ease; }
+        @media (max-width: 430px) {
+            .nav-item { padding: 8px 7px; min-width: 50px; }
+            .nav-item.active { padding: 10px 11px !important; }
+        }
         .nav-item span { font-size: 0.65rem; font-weight: 700; white-space: nowrap; }
 
         .nav-item:hover svg {
@@ -660,7 +664,6 @@
         }
 
         /* Místo pod obsahem, aby ho nezakrylo tlačítko Vzkaz sbormistrům */
-        .tab-content { padding-bottom: 64px; }
 
         /* Klavír a metronom v kartě Cvičení */
         .piano-wrapper {
@@ -2299,6 +2302,11 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 <span>Kalendář</span>
             </button>
+            <button class="nav-item" id="nav-btn-messages" onclick="openAnonymousChatModal()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span>Vzkazy</span>
+                <div id="anon-chat-badge" style="position:absolute; top:2px; right:6px; min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; background:#ff3b30; color:#fff; font-size:0.65rem; font-weight:800; line-height:16px; text-align:center; border-radius:9px; border:1.5px solid #fff; display:none;"></div>
+            </button>
             <button class="nav-item" id="nav-btn-settings" onclick="switchTab('nastaveni', event)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                 <span>Nastavení</span>
@@ -2712,14 +2720,6 @@
     </div>
 </div>
 <!-- Plovoucí chatová bublina (přilepená vpravo dole nad spodní lištou) -->
-        <div id="anon-chat-float-btn" onclick="openAnonymousChatModal()" title="Soukromý vzkaz sbormistrům" style="position: fixed; bottom: 85px; right: 16px; height: 52px; padding: 0 18px 0 14px; gap: 8px; background: var(--primary); color: white; border-radius: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px var(--primary-glow); cursor: pointer; z-index: 1060; transition: transform 0.3s ease; font-weight: 700; font-size: 0.88rem; white-space: nowrap;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            <span style="display:flex; flex-direction:column; line-height:1.15; text-align:left;">
-                <span id="anon-chat-float-label">Vzkaz sbormistrům</span>
-                <span id="anon-chat-float-sub" style="font-size:0.68rem; font-weight:600; opacity:0.85;">🙈 anonymně</span>
-            </span>
-            <div id="anon-chat-badge" style="position: absolute; top: -6px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; background: #ff3b30; color: #fff; font-size: 0.75rem; font-weight: 800; line-height: 18px; text-align: center; border-radius: 11px; border: 2px solid #fff; display: none;"></div>
-        </div>
 <!-- Modální okno: Síň slávy – Odznaky -->
 <div id="badges-modal" class="modal-overlay">
     <div class="modal-card" style="max-width: 500px; padding-bottom: 40px;">
@@ -3788,7 +3788,9 @@
         let anonUnreadByRecipient = {};
         let anonLastReplyTs = {};
 
+        var lastAnonBadgeCount = 0;
         function setAnonBadge(count) {
+            lastAnonBadgeCount = count;
             const badge = document.getElementById('anon-chat-badge');
             if (!badge) return;
             badge.innerText = count > 9 ? '9+' : String(count);
@@ -5940,10 +5942,11 @@ function listenToChatMessages(chatId) {
         audio: { id: 'audio', btnId: 'nav-btn-audio', label: 'Audio', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>` },
         aktuality: { id: 'aktuality', btnId: 'nav-btn-news', label: 'Aktuality', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>` },
         kalendar: { id: 'kalendar', btnId: 'nav-btn-calendar', label: 'Kalendář', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>` },
+        vzkazy: { id: 'vzkazy', btnId: 'nav-btn-messages', label: 'Vzkazy', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>` },
         nastaveni: { id: 'nastaveni', btnId: 'nav-btn-settings', label: 'Nastavení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>` }
     };
 
-    let activeDockOrder = ['audio', 'aktuality', 'kalendar', 'nastaveni'];
+    let activeDockOrder = ['audio', 'aktuality', 'kalendar', 'vzkazy', 'nastaveni'];
     let isEditingDock = false;
 
     function loadSavedDockOrder() {
@@ -5951,6 +5954,8 @@ function listenToChatMessages(chatId) {
             const saved = JSON.parse(localStorage.getItem('sbor_dock_order'));
             // Karta Cvičení se přesunula do Nastavení
             if (Array.isArray(saved) && saved.includes('nastaveni')) activeDockOrder = saved.filter(id => DOCK_ITEMS_CONFIG[id]);
+            // Vzkazy sbormistrům jsou v liště vždy (dřív plovoucí tlačítko)
+            if (!activeDockOrder.includes('vzkazy')) activeDockOrder.splice(Math.max(0, activeDockOrder.indexOf('nastaveni')), 0, 'vzkazy');
         } catch (e) {}
         renderRealDock();
     }
@@ -5965,18 +5970,20 @@ function listenToChatMessages(chatId) {
             const btn = document.createElement('button');
             btn.className = 'nav-item' + (document.getElementById('tab-' + tabId)?.classList.contains('active') ? ' active' : '');
             btn.id = cfg.btnId;
-            btn.innerHTML = `${cfg.svg}<span>${cfg.label}</span>${tabId === 'nastaveni' ? '<div class="update-dot" id="update-notification-dot"></div>' : ''}`;
-            if (!isEditingDock) btn.onclick = (e) => switchTab(tabId, e);
-            else if (tabId !== 'nastaveni') attachDragEvents(btn, tabId);
+            btn.innerHTML = `${cfg.svg}<span>${cfg.label}</span>${tabId === 'nastaveni' ? '<div class="update-dot" id="update-notification-dot"></div>' : ''}${tabId === 'vzkazy' ? '<div id="anon-chat-badge" style="position:absolute; top:2px; right:6px; min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; background:#ff3b30; color:#fff; font-size:0.65rem; font-weight:800; line-height:16px; text-align:center; border-radius:9px; border:1.5px solid #fff; display:none;"></div>' : ''}`;
+            const locked = tabId === 'nastaveni' || tabId === 'vzkazy';
+            if (!isEditingDock) btn.onclick = tabId === 'vzkazy' ? () => openAnonymousChatModal() : (e) => switchTab(tabId, e);
+            else if (!locked) attachDragEvents(btn, tabId);
             else btn.style.opacity = '0.5';
             dock.appendChild(btn);
         });
+        if (typeof setAnonBadge === 'function') setAnonBadge(window.lastAnonBadgeCount || 0);
     }
 
     function renderInactivePool() {
         const pool = document.getElementById('dock-inactive-pool');
         pool.innerHTML = '';
-        const inactiveIds = Object.keys(DOCK_ITEMS_CONFIG).filter(id => !activeDockOrder.includes(id));
+        const inactiveIds = Object.keys(DOCK_ITEMS_CONFIG).filter(id => !activeDockOrder.includes(id) && id !== 'vzkazy');
         if (inactiveIds.length === 0) {
             pool.innerHTML = '<span style="color:var(--text-muted); font-size:0.82rem; align-self:center;">Všechny záložky jsou v liště</span>';
             return;
