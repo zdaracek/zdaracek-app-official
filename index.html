@@ -628,6 +628,23 @@
 
         .nav-item svg { width: 22px; height: 22px; transition: transform 0.3s ease; }
 
+        /* Kroužek vpravo nad lištou: další místo na jednu ikonku */
+        .float-slot {
+            position: fixed; right: 16px; bottom: 104px; width: 54px; height: 54px; border-radius: 50%;
+            background: var(--primary); color: #fff; border: none; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 24px var(--primary-glow); z-index: 1060; cursor: pointer; transition: bottom 0.3s ease, transform 0.2s ease;
+            touch-action: none;
+        }
+        .float-slot:active { transform: scale(0.94); }
+        .float-slot svg { width: 24px; height: 24px; }
+        .float-slot.editing { outline: 2px dashed var(--primary); outline-offset: 4px; z-index: 1001; }
+        .float-slot.empty { background: var(--tab-bg); color: var(--primary); border: 2px dashed var(--primary); box-shadow: none; }
+        .float-slot-badge {
+            position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
+            background: #ff3b30; color: #fff; font-size: 0.68rem; font-weight: 800; line-height: 17px; text-align: center;
+            border-radius: 10px; border: 1.5px solid #fff;
+        }
+
         /* Vlastní výběrový seznam v barvách aplikace (místo systémového) */
         .fancy-select { position: relative; margin-top: 8px; margin-bottom: 14px; }
         .fancy-select-btn {
@@ -2060,11 +2077,12 @@
                     </button>
                 </div>
                 <div>
-                    <select id="audio-sort-select" class="sort-select" onchange="changeSongSort(this.value)">
+                    <select id="audio-sort-select" class="sort-select" style="display:none;" onchange="changeSongSort(this.value)">
                         <option value="mastery">Řadit: Podle toho, jak umím (Neumím nahoře)</option>
                         <option value="newest">Řadit: Podle přidání (Nejnovější)</option>
                         <option value="alpha">Řadit: Podle abecedy (A - Z)</option>
                     </select>
+                    <div class="fancy-select" id="audio-sort-fancy" style="margin: 0;"></div>
                 </div>
             </div>
             <div class="grid" id="audio-grid-container">
@@ -2349,7 +2367,7 @@
     <div id="dock-live-edit-backdrop">
         <h3 style="color: var(--primary); font-size: 1.25rem; margin-bottom: 6px;">Úprava spodní lišty</h3>
         <p style="color: var(--text-muted); font-size: 0.88rem; text-align: center; max-width: 320px;">
-            Chytni ikonku a přetáhni ji do lišty dole, nebo ji z lišty vytáhni sem nahoru.
+            Chytni ikonku a přetáhni ji do lišty dole nebo do kroužku vpravo, případně ji vytáhni sem nahoru. Prázdný kroužek se po uložení schová.
         </p>
         <div id="dock-inactive-pool"></div>
         <button class="btn-submit" style="max-width: 240px;" onclick="stopLiveDockEditing()">Hotovo</button>
@@ -3056,6 +3074,7 @@
 
             const savedSort = localStorage.getItem('sbor_song_sort') || 'mastery';
             document.getElementById('audio-sort-select').value = savedSort;
+            initAudioSortFancy(savedSort);
 
             window.addEventListener('online', updateOfflineBanner);
             window.addEventListener('offline', updateOfflineBanner);
@@ -3222,6 +3241,25 @@
                 const btnLevel = parseInt(btn.getAttribute('data-level'), 10);
                 btn.classList.toggle('active', btnLevel === level);
             });
+        }
+
+        function initAudioSortFancy(current) {
+            const select = document.getElementById('audio-sort-select');
+            const box = document.getElementById('audio-sort-fancy');
+            if (!select || !box || typeof buildFancySelect !== 'function') { if (select) select.style.display = ''; return; }
+            const opts = Array.from(select.options);
+            buildFancySelect(box, opts.map(o => o.text), opts.find(o => o.value === current)?.text || opts[0].text, (label) => {
+                const opt = opts.find(o => o.text === label);
+                if (!opt) return;
+                select.value = opt.value;
+                changeSongSort(opt.value);
+            });
+            // Vybranou možnost označíme a tlačítko ukáže text jako zvolený, ne jako nápovědu
+            const btn = box.querySelector('.fancy-select-btn');
+            if (btn) btn.classList.remove('placeholder');
+            const idx = opts.findIndex(o => o.value === current);
+            const items = box.querySelectorAll('.fancy-select-option');
+            if (items[idx]) items[idx].classList.add('selected');
         }
 
         function changeSongSort(sortMode) {
@@ -3905,6 +3943,8 @@
         var lastAnonBadgeCount = 0;
         function setAnonBadge(count) {
             lastAnonBadgeCount = count;
+            const floatBadge = document.getElementById('anon-chat-badge-float');
+            if (floatBadge) { floatBadge.innerText = count > 9 ? '9+' : String(count); floatBadge.style.display = count > 0 ? 'block' : 'none'; }
             const cardCount = document.getElementById('settings-messages-count');
             if (cardCount) cardCount.innerText = count > 0 ? '(' + count + ')' : '';
             const badge = document.getElementById('anon-chat-badge');
@@ -5107,7 +5147,6 @@ function openInsertSongLinkModal() {
             const canSeeHidden = localStorage.getItem('sbor_is_teacher') === 'true';
             const song = globalSongsList.find(s => s.title.toLowerCase().includes(songName.toLowerCase()) && (canSeeHidden || !s.hidden));
             if (song) {
-                closeNewsModal();
                 openSongModal(song);
             } else {
                 showAppAlert('Tato písnička zatím není v seznamu skladeb.');
@@ -5129,9 +5168,11 @@ function openInsertSongLinkModal() {
                 mini.style.display = 'flex';
                 document.getElementById('global-mini-title').innerText = title;
                 if (dockWrap) dockWrap.style.bottom = '76px'; // Nadzvedne spodní lištu nahoru
+                positionFloatSlot();
             } else {
                 mini.style.display = 'none';
                 if (dockWrap) dockWrap.style.bottom = '22px'; // Vrátí spodní lištu dolů
+                positionFloatSlot();
             }
         }
 
@@ -6194,15 +6235,45 @@ function listenToChatMessages(chatId) {
         },
         { 
             version: "v3.4.2", 
-            type: "current", 
+            type: "past", 
             title: "Vylepšení vzhledu a motivace", 
             desc: "Verze 3.4.2\n- dopilování vzhledu ikonky aplikace\n- vylepšení funkce daily streaku pro pravidelnou docházku a procvičování\n- nové odznaky a jejich přehlednější zobrazení" 
         },
-        { 
-            version: "v3.6.8", 
-            type: "future", 
-            title: "Klavírek", 
-            desc: "Verze 3.6.8\nbudoucí\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku" 
+        {
+            version: "v4.0.0",
+            type: "past",
+            title: "Bezpečnost a sbormistři",
+            desc: "Verze 4.0.0 (20. 12. 2026)\n- sbormistři se přihlašují přes Google, společné heslo zrušeno\n- zabezpečená databáze: zpěváci jsou anonymní, cizí data nikdo nepřepíše\n- název aplikace jen Žďáráček\n- odebrán žebříček se jmény dětí a AI asistent\n- spolehlivější offline režim a nové ikony aplikace"
+        },
+        {
+            version: "v4.1.0",
+            type: "past",
+            title: "Písničky a kalendář",
+            desc: "Verze 4.1.0 (20. 12. 2026)\n- vícedenní akce v kalendáři (např. 23.–24. 10.)\n- v editoru aktualit je povinný jen nadpis\n- skrývání písniček před dětmi (nic se nemaže)\n- noty a úsporné MP3 přímo v aplikaci, hlasitější nahrávky\n- nahrávky hrají i na starších iPhonech"
+        },
+        {
+            version: "v4.2.0",
+            type: "past",
+            title: "Vzkazy a dotazy",
+            desc: "Verze 4.2.0 (21. 12. 2026)\n- dotazy pod každou aktualitou\n- anonymní vzkaz p. uč. Schmidtovi, p. uč. Mokré nebo oběma\n- omluvenka s kalendářem a výběrem důvodu\n- Vzkazy ve spodní liště, červená tečka u nových zpráv\n- Cvičení přesunuto do Nastavení\n- počítadlo používání pro sbormistry\n- role správce aktualit"
+        },
+        {
+            version: "v4.2.1",
+            type: "past",
+            title: "Opravy",
+            desc: "Verze 4.2.1 (21. 12. 2026)\n- denní řada už neodškrtává dny bez poslechu\n- skryté písničky ve sbalené sekci\n- v kalendáři se křížek nepřekrývá se šipkou\n- výběry fungují i v tmavém režimu"
+        },
+        {
+            version: "v4.3.0",
+            type: "current",
+            title: "Nápady od Míši",
+            desc: "Verze 4.3.0 (21. 12. 2026)\n- písnička otevřená z aktuality už aktualitu nezavře\n- kroužek vpravo nad lištou: další místo na ikonku, posouvá se s přehrávačem\n- vlastní výběr řazení v Audiu místo systémového\n- na počítači se do lišty vejde víc ikonek\n- Cvičení je zase kompas a jde dát do lišty"
+        },
+        {
+            version: "v4.4.0",
+            type: "future",
+            title: "Klavírek",
+            desc: "Budoucí verze\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku"
         }
     ];
 
@@ -6246,13 +6317,19 @@ function listenToChatMessages(chatId) {
         audio: { id: 'audio', btnId: 'nav-btn-audio', label: 'Audio', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>` },
         aktuality: { id: 'aktuality', btnId: 'nav-btn-news', label: 'Aktuality', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>` },
         kalendar: { id: 'kalendar', btnId: 'nav-btn-calendar', label: 'Kalendář', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>` },
-        cviceni: { id: 'cviceni', btnId: 'nav-btn-practice', label: 'Cvičení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>` },
+        cviceni: { id: 'cviceni', btnId: 'nav-btn-practice', label: 'Cvičení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>` },
         vzkazy: { id: 'vzkazy', btnId: 'nav-btn-messages', label: 'Vzkazy', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>` },
         nastaveni: { id: 'nastaveni', btnId: 'nav-btn-settings', label: 'Nastavení', svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>` }
     };
 
+    // Na mobilu 5 ikonek, na počítači (široká obrazovka a myš) se vejdou všechny
     const DOCK_MAX_ITEMS = 5;
+    function dockMaxItems() {
+        const isPc = window.innerWidth >= 900 && window.matchMedia('(pointer: fine)').matches;
+        return isPc ? Object.keys(DOCK_ITEMS_CONFIG).length : DOCK_MAX_ITEMS;
+    }
     let activeDockOrder = ['audio', 'aktuality', 'kalendar', 'vzkazy', 'nastaveni'];
+    let floatSlotId = '';
     let isEditingDock = false;
 
     function loadSavedDockOrder() {
@@ -6266,13 +6343,59 @@ function listenToChatMessages(chatId) {
                 localStorage.setItem('sbor_dock_vzkazy_added', 'true');
             }
             // Nejvýš 5 ikonek: starší uložená lišta mohla mít ještě Cvičení
-            while (activeDockOrder.length > DOCK_MAX_ITEMS) {
+            while (activeDockOrder.length > dockMaxItems()) {
                 const drop = activeDockOrder.includes('cviceni') ? 'cviceni' : activeDockOrder.filter(id => id !== 'nastaveni').pop();
                 activeDockOrder = activeDockOrder.filter(id => id !== drop);
             }
         } catch (e) {}
+        const savedFloat = localStorage.getItem('sbor_float_slot') || '';
+        floatSlotId = (DOCK_ITEMS_CONFIG[savedFloat] && savedFloat !== 'nastaveni' && !activeDockOrder.includes(savedFloat)) ? savedFloat : '';
         renderRealDock();
     }
+
+    function openDockItem(tabId) {
+        if (tabId === 'vzkazy') { openAnonymousChatModal(); return; }
+        switchTab(tabId);
+        document.querySelectorAll('.nav-dock .nav-item').forEach(b => b.classList.toggle('active', b.id === DOCK_ITEMS_CONFIG[tabId].btnId));
+    }
+
+    function renderFloatSlot() {
+        let el = document.getElementById('float-slot-btn');
+        if (!el) {
+            el = document.createElement('button');
+            el.id = 'float-slot-btn';
+            el.type = 'button';
+            document.body.appendChild(el);
+        }
+        const cfg = DOCK_ITEMS_CONFIG[floatSlotId];
+        el.className = 'float-slot' + (isEditingDock ? ' editing' : '') + (cfg ? '' : ' empty');
+        el.style.display = (cfg || isEditingDock) ? 'flex' : 'none';
+        el.onpointerdown = null;
+        el.onclick = null;
+        el.style.opacity = '';
+        if (cfg) {
+            el.innerHTML = cfg.svg + (floatSlotId === 'vzkazy' ? '<div id="anon-chat-badge-float" class="float-slot-badge" style="display:none;"></div>' : '');
+            el.title = cfg.label;
+            el.setAttribute('aria-label', cfg.label);
+            if (isEditingDock) attachDragEvents(el, floatSlotId);
+            else el.onclick = () => { triggerHaptic('light'); openDockItem(floatSlotId); };
+        } else {
+            el.innerHTML = '<span style="font-size:1.4rem; line-height:1;">+</span>';
+            el.title = 'Sem můžeš přetáhnout ikonku';
+            el.setAttribute('aria-label', 'Volné místo na ikonku');
+        }
+        positionFloatSlot();
+    }
+
+    function positionFloatSlot() {
+        const el = document.getElementById('float-slot-btn');
+        const wrap = document.getElementById('main-nav-dock-wrapper');
+        if (!el || !wrap) return;
+        const dockBottom = parseInt(wrap.style.bottom || getComputedStyle(wrap).bottom, 10) || 22;
+        const dockHeight = (wrap.querySelector('.nav-dock') || wrap).getBoundingClientRect().height || 70;
+        el.style.bottom = (dockBottom + dockHeight + 12) + 'px';
+    }
+    window.addEventListener('resize', () => { positionFloatSlot(); });
 
     function renderRealDock() {
         const dock = document.querySelector('.nav-dock');
@@ -6287,21 +6410,23 @@ function listenToChatMessages(chatId) {
             btn.innerHTML = `${cfg.svg}<span>${cfg.label}</span>${tabId === 'nastaveni' ? '<div class="update-dot" id="update-notification-dot"></div>' : ''}${tabId === 'vzkazy' ? '<div id="anon-chat-badge" style="position:absolute; top:2px; right:6px; min-width:18px; height:18px; padding:0 5px; box-sizing:border-box; background:#ff3b30; color:#fff; font-size:0.65rem; font-weight:800; line-height:16px; text-align:center; border-radius:9px; border:1.5px solid #fff; display:none;"></div>' : ''}`;
             const locked = tabId === 'nastaveni';
             if (!isEditingDock) btn.onclick = tabId === 'vzkazy' ? () => openAnonymousChatModal() : (e) => switchTab(tabId, e);
+            if (!isEditingDock && tabId !== 'vzkazy') btn.addEventListener('click', () => document.querySelectorAll('.nav-dock .nav-item').forEach(b => b.classList.toggle('active', b === btn)));
             else if (!locked) attachDragEvents(btn, tabId);
             else btn.style.opacity = '0.5';
             dock.appendChild(btn);
         });
+        renderFloatSlot();
         if (typeof setAnonBadge === 'function') setAnonBadge(window.lastAnonBadgeCount || 0);
         const practiceBack = document.getElementById('practice-back-btn');
-        if (practiceBack) practiceBack.style.display = activeDockOrder.includes('cviceni') ? 'none' : '';
+        if (practiceBack) practiceBack.style.display = (activeDockOrder.includes('cviceni') || floatSlotId === 'cviceni') ? 'none' : '';
         const msgCard = document.getElementById('settings-messages-card');
-        if (msgCard) msgCard.style.display = activeDockOrder.includes('vzkazy') ? 'none' : 'block';
+        if (msgCard) msgCard.style.display = (activeDockOrder.includes('vzkazy') || floatSlotId === 'vzkazy') ? 'none' : 'block';
     }
 
     function renderInactivePool() {
         const pool = document.getElementById('dock-inactive-pool');
         pool.innerHTML = '';
-        const inactiveIds = Object.keys(DOCK_ITEMS_CONFIG).filter(id => !activeDockOrder.includes(id));
+        const inactiveIds = Object.keys(DOCK_ITEMS_CONFIG).filter(id => !activeDockOrder.includes(id) && id !== floatSlotId);
         if (inactiveIds.length === 0) {
             pool.innerHTML = '<span style="color:var(--text-muted); font-size:0.82rem; align-self:center;">Všechny záložky jsou v liště</span>';
             return;
@@ -6329,6 +6454,7 @@ function listenToChatMessages(chatId) {
         triggerHaptic('medium');
         isEditingDock = false;
         localStorage.setItem('sbor_dock_order', JSON.stringify(activeDockOrder));
+        localStorage.setItem('sbor_float_slot', floatSlotId);
         document.getElementById('dock-live-edit-backdrop').classList.remove('active');
         document.querySelector('.nav-dock').classList.remove('editing-mode');
         renderRealDock();
@@ -6355,17 +6481,35 @@ function listenToChatMessages(chatId) {
 
                 const dockRect = document.querySelector('.nav-dock').getBoundingClientRect();
                 const wasInDock = activeDockOrder.includes(tabId);
+                const wasInFloat = floatSlotId === tabId;
                 activeDockOrder = activeDockOrder.filter(id => id !== tabId);
+                if (wasInFloat) floatSlotId = '';
 
-                if (ev.clientY >= dockRect.top - 30 && !wasInDock && activeDockOrder.length >= DOCK_MAX_ITEMS) {
+                // Puštěno na kroužek → ikonka jde do kroužku, co tam bylo, vrátí se mezi odebrané
+                const floatEl = document.getElementById('float-slot-btn');
+                if (floatEl && tabId !== 'nastaveni') {
+                    const fr = floatEl.getBoundingClientRect();
+                    const cx = fr.left + fr.width / 2, cy = fr.top + fr.height / 2;
+                    if (Math.hypot(ev.clientX - cx, ev.clientY - cy) < 56) {
+                        floatSlotId = tabId;
+                        triggerHaptic('medium');
+                        renderRealDock();
+                        renderInactivePool();
+                        return;
+                    }
+                }
+                const droppedOnDock = ev.clientY >= dockRect.top - 30;
+
+                if (droppedOnDock && !wasInDock && activeDockOrder.length >= dockMaxItems()) {
                     // Lišta je plná – ikonku nepřidáme
                     triggerHaptic('heavy');
+                    if (wasInFloat) floatSlotId = tabId;
                     renderRealDock();
                     renderInactivePool();
-                    showAppAlert('Ve spodní liště může být nejvýš 5 ikonek. Nejdřív jednu z lišty vytáhni nahoru.', 'Lišta je plná');
+                    showAppAlert(`Ve spodní liště může být nejvýš ${dockMaxItems()} ikonek. Nejdřív jednu z lišty vytáhni nahoru, nebo ikonku dej do kroužku vpravo.`, 'Lišta je plná');
                     return;
                 }
-                if (ev.clientY >= dockRect.top - 30) {
+                if (droppedOnDock) {
                     const dockBtns = Array.from(document.querySelectorAll('.nav-dock .nav-item'));
                     let insertIdx = activeDockOrder.length;
                     for (let i = 0; i < dockBtns.length; i++) {
