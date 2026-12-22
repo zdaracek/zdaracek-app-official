@@ -1289,6 +1289,29 @@
             transform: translateY(-2px);
         }
 
+
+        /* === NOTY V DETAILU PÍSNIČKY === */
+        #song-modal .modal-card.notes-mode #modal-mastery-controls,
+        #song-modal .modal-card.notes-mode .mastery-title,
+        #song-modal .modal-card.notes-mode #modal-song-teacher-note,
+        #song-modal .modal-card.notes-mode #modal-user-voice-label { display: none !important; }
+        .notes-tracks { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+        .notes-track-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--card-border); background: var(--card-bg, #fff); color: var(--primary); font-weight: 700; font-size: 0.86rem; padding: 8px 14px; border-radius: 999px; cursor: pointer; font-family: inherit; }
+        .notes-track-btn svg { width: 14px; height: 14px; }
+        .notes-track-btn.playing { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .notes-track-time { font-weight: 600; font-size: 0.78rem; opacity: 0.85; }
+        .notes-viewer { background: #fff; border: 1px solid var(--card-border); border-radius: 16px; overflow: auto; max-height: 62vh; -webkit-overflow-scrolling: touch; }
+        .notes-pages canvas { display: block; margin: 0 auto; max-width: none; }
+        .notes-pages canvas + canvas { border-top: 1px solid #e6e6e6; }
+        .notes-status { padding: 24px 16px; text-align: center; color: #6b6b6b; font-size: 0.9rem; }
+        .notes-tools { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .notes-zoom-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--card-border); background: var(--card-bg, #fff); color: var(--primary); font-size: 1.2rem; font-weight: 700; cursor: pointer; line-height: 1; font-family: inherit; }
+        .notes-zoom-label { min-width: 48px; text-align: center; font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+        .notes-link { margin-left: auto; font-size: 0.82rem; font-weight: 700; color: var(--primary); text-decoration: none; padding: 6px 4px; }
+        .notes-link + .notes-link { margin-left: 6px; }
+        body.dark-mode .notes-track-btn, body.dark-mode .notes-zoom-btn { background: rgba(255,255,255,0.06); color: #ff85a6; }
+        body.dark-mode .notes-track-btn.playing { background: var(--primary); color: #fff; }
+        body.dark-mode .notes-link { color: #ff85a6; }
         .modal-section { display: none; }
         .modal-section.active { display: block; }
 
@@ -2679,7 +2702,7 @@
             <div id="modal-song-teacher-note" class="song-teacher-note-box" style="display:none;"></div>
 
             <!-- Osobní hodnocení znalosti písně žákem -->
-            <div class="section-title" style="margin-top: 0;">Jak tuto písničku umím</div>
+            <div class="section-title mastery-title" style="margin-top: 0;">Jak tuto písničku umím</div>
             <div class="mastery-selector-modal" id="modal-mastery-controls">
                 <button class="mastery-choice-btn red" data-level="1" onclick="setModalSongMastery(1)">
                     <span class="indicator" style="background: var(--status-red);"></span>
@@ -2723,18 +2746,18 @@
             </div>
 
             <div id="modal-sec-download" class="modal-section">
-                <div class="section-title">Stažení a zobrazení not</div>
-                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;">Můžeš si noty rovnou otevřít v prohlížeči nebo stáhnout do zařízení:</p>
-                
-                <a id="modal-open-btn" href="#" target="_blank" class="open-btn" style="margin-bottom: 10px;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                    Otevřít noty v prohlížeči
-                </a>
-
-                <a id="modal-download-btn" href="#" class="download-btn" download>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                    Stáhnout noty (PDF)
-                </a>
+                <div id="notes-tracks" class="notes-tracks"></div>
+                <div id="notes-viewer" class="notes-viewer">
+                    <div id="notes-status" class="notes-status">Načítám noty…</div>
+                    <div id="notes-pages" class="notes-pages"></div>
+                </div>
+                <div id="notes-tools" class="notes-tools">
+                    <button type="button" class="notes-zoom-btn" onclick="zoomNotes(-1)" aria-label="Zmenšit">−</button>
+                    <span id="notes-zoom-label" class="notes-zoom-label">100 %</span>
+                    <button type="button" class="notes-zoom-btn" onclick="zoomNotes(1)" aria-label="Zvětšit">+</button>
+                    <a id="modal-open-btn" href="#" target="_blank" class="notes-link">Otevřít</a>
+                    <a id="modal-download-btn" href="#" class="notes-link" download>Stáhnout</a>
+                </div>
             </div>
 
             <div class="modal-dock-wrapper">
@@ -2744,8 +2767,8 @@
                         <span>Audio</span>
                     </button>
                     <button class="modal-nav-item" onclick="switchModalSection('download', event)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                        <span>Stáhnout</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M10 17.5V11l5-1v6"/><circle cx="8.6" cy="17.6" r="1.5"/><circle cx="13.6" cy="16.1" r="1.5"/></svg>
+                        <span>Noty</span>
                     </button>
                 </div>
             </div>
@@ -5015,6 +5038,142 @@ function openInsertSongLinkModal() {
             document.querySelectorAll('.modal-nav-item').forEach(btn => btn.classList.remove('active'));
             document.getElementById('modal-sec-' + sectionId).classList.add('active');
             event.currentTarget.classList.add('active');
+            const card = document.querySelector('#song-modal .modal-card');
+            if (card) card.classList.toggle('notes-mode', sectionId === 'download');
+            if (sectionId === 'download') showSongNotes();
+        }
+
+        // === NOTY: zobrazení PDF přímo v aplikaci + přehrávání k notám ===
+        let notesSong = null, notesRenderedFor = null, notesPdfDoc = null, notesZoom = 1, notesLoadToken = 0;
+        const NOTES_ZOOMS = [0.75, 1, 1.25, 1.5, 2];
+
+        function loadPdfJs() {
+            if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+            if (window.__pdfjsLoading) return window.__pdfjsLoading;
+            window.__pdfjsLoading = new Promise((resolve, reject) => {
+                const sc = document.createElement('script');
+                sc.src = 'vendor/pdfjs/pdf.min.js';
+                sc.onload = () => {
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';
+                    resolve(window.pdfjsLib);
+                };
+                sc.onerror = () => { window.__pdfjsLoading = null; reject(new Error('pdfjs')); };
+                document.head.appendChild(sc);
+            });
+            return window.__pdfjsLoading;
+        }
+
+        async function getPdfBytes(url) {
+            try {
+                if ('caches' in window) {
+                    const cache = await caches.open(OFFLINE_MEDIA_CACHE);
+                    const hit = await cache.match(url);
+                    if (hit) return new Uint8Array(await hit.arrayBuffer());
+                }
+            } catch (e) {}
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('http ' + res.status);
+            return new Uint8Array(await res.arrayBuffer());
+        }
+
+        function renderNotesTracks() {
+            const box = document.getElementById('notes-tracks');
+            if (!box) return;
+            const players = Array.from(document.querySelectorAll('#modal-sec-audio .player-box'));
+            if (!players.length) { box.innerHTML = ''; return; }
+            box.innerHTML = players.map(p => {
+                const label = (p.querySelector('.player-info-text') || {}).innerText || 'Nahrávka';
+                const short = label.replace(' (Tvůj part)', '');
+                const playing = currentPlayingPlayer === p.id && !audioObject.paused;
+                const icon = playing ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+                const time = (currentPlayingPlayer === p.id) ? `<span class="notes-track-time">${formatTime(audioObject.currentTime)}</span>` : '';
+                return `<button type="button" class="notes-track-btn${playing ? ' playing' : ''}" onclick="playFromNotes('${p.id}')"><svg viewBox="0 0 24 24" fill="currentColor">${icon}</svg>${short}${time}</button>`;
+            }).join('');
+        }
+
+        function playFromNotes(playerId) {
+            const btn = document.querySelector('#' + playerId + ' .btn-play-mini');
+            if (btn) btn.click();
+            setTimeout(renderNotesTracks, 150);
+        }
+
+        setInterval(() => {
+            const sec = document.getElementById('modal-sec-download');
+            if (sec && sec.classList.contains('active') && document.getElementById('song-modal').classList.contains('active')) renderNotesTracks();
+        }, 500);
+
+        async function showSongNotes() {
+            renderNotesTracks();
+            const song = notesSong;
+            const status = document.getElementById('notes-status');
+            const pages = document.getElementById('notes-pages');
+            const tools = document.getElementById('notes-tools');
+            if (!song || !song.pdf) {
+                pages.innerHTML = '';
+                status.style.display = 'block';
+                status.innerText = 'K této písničce zatím nejsou noty.';
+                tools.style.display = 'none';
+                return;
+            }
+            tools.style.display = 'flex';
+            if (notesRenderedFor === song.id + '|' + notesZoom) return;
+            const token = ++notesLoadToken;
+            status.style.display = 'block';
+            status.innerText = 'Načítám noty…';
+            try {
+                const lib = await loadPdfJs();
+                if (!notesPdfDoc || notesPdfDoc.__songId !== song.id) {
+                    const bytes = await getPdfBytes(song.pdf);
+                    if (token !== notesLoadToken) return;
+                    notesPdfDoc = await lib.getDocument({ data: bytes }).promise;
+                    notesPdfDoc.__songId = song.id;
+                }
+                await renderNotesPages(token);
+                if (token !== notesLoadToken) return;
+                status.style.display = 'none';
+                notesRenderedFor = song.id + '|' + notesZoom;
+            } catch (e) {
+                if (token !== notesLoadToken) return;
+                pages.innerHTML = '';
+                status.style.display = 'block';
+                status.innerHTML = navigator.onLine
+                    ? 'Noty se nepodařilo zobrazit. Zkus je otevřít tlačítkem „Otevřít“.'
+                    : 'Noty nejsou stažené v telefonu. Připoj se k internetu a otevři je znovu.';
+            }
+        }
+
+        async function renderNotesPages(token) {
+            const pages = document.getElementById('notes-pages');
+            const viewer = document.getElementById('notes-viewer');
+            const width = Math.max(260, viewer.clientWidth - 2);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+            const frag = document.createDocumentFragment();
+            for (let i = 1; i <= notesPdfDoc.numPages; i++) {
+                const page = await notesPdfDoc.getPage(i);
+                if (token !== notesLoadToken) return;
+                const base = page.getViewport({ scale: 1 });
+                const cssScale = (width / base.width) * notesZoom;
+                const vp = page.getViewport({ scale: cssScale * dpr });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.floor(vp.width);
+                canvas.height = Math.floor(vp.height);
+                canvas.style.width = Math.floor(vp.width / dpr) + 'px';
+                canvas.style.height = Math.floor(vp.height / dpr) + 'px';
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                frag.appendChild(canvas);
+                if (i === 1) { pages.innerHTML = ''; pages.appendChild(frag); document.getElementById('notes-status').style.display = 'none'; }
+            }
+            pages.appendChild(frag);
+        }
+
+        function zoomNotes(dir) {
+            triggerHaptic('light');
+            let idx = NOTES_ZOOMS.indexOf(notesZoom);
+            if (idx < 0) idx = 1;
+            idx = Math.max(0, Math.min(NOTES_ZOOMS.length - 1, idx + dir));
+            notesZoom = NOTES_ZOOMS[idx];
+            document.getElementById('notes-zoom-label').innerText = Math.round(notesZoom * 100) + ' %';
+            showSongNotes();
         }
 
         function openWelcomeModal() {
@@ -5102,6 +5261,11 @@ function openInsertSongLinkModal() {
             triggerHaptic('light');
             stopAudio();
             currentOpenedSongId = song.id;
+            notesSong = song;
+            notesRenderedFor = null;
+            notesLoadToken++;
+            { const nc = document.querySelector('#song-modal .modal-card'); if (nc) nc.classList.remove('notes-mode'); }
+            { const np = document.getElementById('notes-pages'); if (np) np.innerHTML = ''; }
             updateModalMasteryButtons(song.id);
             setAudioPlaybackRate(1.0);
             document.getElementById('speed-popover-panel').classList.remove('open');
@@ -5156,6 +5320,7 @@ function openInsertSongLinkModal() {
         }
         accWrapper.style.display = 'block';
     } else {
+        accContainer.innerHTML = '';
         accWrapper.style.display = 'none';
     }
 
@@ -6336,12 +6501,18 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.4.0",
-            type: "current",
+            type: "past",
             title: "Mazání vzkazů",
             desc: "Verze 4.4.0 (21. 12. 2026)\n- sbormistři můžou mazat konverzace a omluvenky (koš u konverzace i v jejím okně)\n- zpěváci si můžou konverzaci smazat ze svého telefonu, sbormistrům zůstane"
         },
         {
             version: "v4.5.0",
+            type: "current",
+            title: "Noty v aplikaci",
+            desc: "Verze 4.5.0 (22. 12. 2026)\n- záložka Noty v detailu písničky ukáže noty přímo v aplikaci, i bez internetu\n- nad notami jde pustit svůj hlas nebo doprovod a zpívat podle not\n- noty jde zvětšit a zmenšit"
+        },
+        {
+            version: "v4.6.0",
             type: "future",
             title: "Klavírek",
             desc: "Budoucí verze\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku"
