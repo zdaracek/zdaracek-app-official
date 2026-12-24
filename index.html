@@ -6662,11 +6662,16 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.7.0",
-            type: "current",
+            type: "past",
             title: "Přehled omluvenek",
             desc: "Verze 4.7.0 (24. 12. 2026)\n- sbormistři mají ve Vzkazech záložku Omluvenky: kdo kdy nepřijde, seřazené podle data\n- u data je vidět i akce z aktualit, třeba koncert\n- proběhlé omluvenky jsou schované pod tlačítkem"
         },
         {
+            version: "v4.7.1",
+            type: "current",
+            title: "Pořadí lišty",
+            desc: "Verze 4.7.1 (24. 12. 2026)\n- ve výchozí spodní liště jsou Aktuality úplně vlevo, za nimi Audio\n- kdo si lištu upravil, má ji dál po svém"
+        },        {
             version: "v4.8.0",
             type: "future",
             title: "Klavírek",
@@ -6725,7 +6730,7 @@ function listenToChatMessages(chatId) {
         const isPc = window.innerWidth >= 900 && window.matchMedia('(pointer: fine)').matches;
         return isPc ? Object.keys(DOCK_ITEMS_CONFIG).length : DOCK_MAX_ITEMS;
     }
-    let activeDockOrder = ['audio', 'aktuality', 'kalendar', 'vzkazy', 'nastaveni'];
+    let activeDockOrder = ['aktuality', 'audio', 'kalendar', 'vzkazy', 'nastaveni'];
     let floatSlotId = '';
     let isEditingDock = false;
 
