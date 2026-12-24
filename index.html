@@ -4378,7 +4378,7 @@
             document.getElementById('custom-dialog-message').innerText = `${ev.title}\nKam si akci chceš uložit?`;
             const btns = document.getElementById('custom-dialog-buttons');
             const google = `<button class="${isIosDevice() ? 'voice-btn' : 'btn-submit'}" style="width:100%;" onclick="addPendingEventToGoogle()">Kalendář Google</button>`;
-            const phone = `<button class="${isIosDevice() ? 'btn-submit' : 'voice-btn'}" style="width:100%;" onclick="addPendingEventToPhone()">${isIosDevice() ? 'Kalendář v iPhonu' : 'Kalendář v telefonu (Samsung a další)'}</button>`;
+            const phone = `<button class="${isIosDevice() ? 'btn-submit' : 'voice-btn'}" style="width:100%;" onclick="addPendingEventToPhone()">${isIosDevice() ? 'Kalendář v iPhonu' : 'Kalendář v telefonu'}</button>`;
             btns.innerHTML = `<div style="display:flex; flex-direction:column; gap:10px; width:100%;">
                 ${isIosDevice() ? phone + google : google + phone}
                 <button class="voice-btn" style="width:100%; background:transparent; border:none; box-shadow:none;" onclick="closeCustomDialog()">Zrušit</button>
