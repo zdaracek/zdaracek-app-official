@@ -2688,7 +2688,7 @@
             </button>
             <div style="display: flex; gap: 8px; position: absolute; top: 20px; right: 70px;">
                 <!-- Tlačítko pro export do kalendáře (.ics) -->
-                <button class="btn-news-action" id="modal-calendar-export-btn" onclick="exportCurrentNewsToCalendar()" title="Přidat do osobního kalendáře">
+                <button class="btn-news-action" id="modal-calendar-export-btn" onclick="exportCurrentNewsToCalendar()" title="Přidat do kalendáře" aria-label="Přidat do kalendáře">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 </button>
                 <!-- Tlačítko pro sdílení -->
@@ -4340,41 +4340,107 @@
             renderCalendar();
         }
 
-        // === EXPORT AKCE DO KALENDÁŘE V TELEFONU (.ics) ===
-        function exportEventToPhoneCalendar(title, dateStr, desc) {
+        // === PŘIDÁNÍ AKCE DO KALENDÁŘE (Google nebo kalendář v telefonu) ===
+        const APP_URL = 'https://zdaracek.github.io/zdaracek-app-official/';
+        let pendingCalendarEvent = null;
+
+        function calendarEventFromNews(item) {
+            const range = parseCzechDateRange(item.eventDate);
+            if (!range) return null;
+            const place = String(item.mapLink || '').trim();
+            const isUrl = /^https?:\/\//i.test(place);
+            const descLines = [item.shortDesc || ''];
+            if (isUrl) descLines.push('Místo: ' + place);
+            descLines.push('Více v aplikaci Žďáráček: ' + APP_URL);
+            return {
+                title: item.title || 'Akce sboru Žďáráček',
+                start: range.start,
+                end: range.end,
+                location: isUrl ? '' : place,
+                desc: descLines.filter(Boolean).join('\n')
+            };
+        }
+
+        function exportEventToPhoneCalendar(title, dateStr, desc, location) {
+            const ev = calendarEventFromNews({ title, eventDate: dateStr, shortDesc: desc, mapLink: location || '' });
+            if (!ev) { showAppAlert('Datum akce není ve správném formátu pro kalendář.'); return; }
+            openCalendarChooser(ev);
+        }
+
+        function isIosDevice() {
+            return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
+        function openCalendarChooser(ev) {
             triggerHaptic('medium');
-            const range = parseCzechDateRange(dateStr);
-            if (!range) {
-                showAppAlert('Datum akce není ve správném formátu pro export.');
-                return;
-            }
+            pendingCalendarEvent = ev;
+            document.getElementById('custom-dialog-title').innerText = 'Přidat do kalendáře';
+            document.getElementById('custom-dialog-message').innerText = `${ev.title}\nKam si akci chceš uložit?`;
+            const btns = document.getElementById('custom-dialog-buttons');
+            const google = `<button class="${isIosDevice() ? 'voice-btn' : 'btn-submit'}" style="width:100%;" onclick="addPendingEventToGoogle()">Kalendář Google</button>`;
+            const phone = `<button class="${isIosDevice() ? 'btn-submit' : 'voice-btn'}" style="width:100%;" onclick="addPendingEventToPhone()">${isIosDevice() ? 'Kalendář v iPhonu' : 'Kalendář v telefonu (Samsung a další)'}</button>`;
+            btns.innerHTML = `<div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+                ${isIosDevice() ? phone + google : google + phone}
+                <button class="voice-btn" style="width:100%; background:transparent; border:none; box-shadow:none;" onclick="closeCustomDialog()">Zrušit</button>
+            </div>`;
+            document.getElementById('custom-dialog-modal').classList.add('active');
+        }
 
-            const icsDate = date => `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
-            // DTEND je v kalendářích první den po skončení akce
-            const dayAfterEnd = new Date(range.end.getFullYear(), range.end.getMonth(), range.end.getDate() + 1);
+        function ymd(date) {
+            return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
+        }
 
-            const icsContent = [
-                "BEGIN:VCALENDAR",
-                "VERSION:2.0",
-                "PRODID:-//Zdaracek PWA//CS",
-                "BEGIN:VEVENT",
-                `SUMMARY:${title}`,
-                `DESCRIPTION:${desc.replace(/<[^>]*>?/gm, '')}`,
-                `DTSTART;VALUE=DATE:${icsDate(range.start)}`,
-                `DTEND;VALUE=DATE:${icsDate(dayAfterEnd)}`,
-                "END:VEVENT",
-                "END:VCALENDAR"
-            ].join("\r\n");
+        function addPendingEventToGoogle() {
+            const ev = pendingCalendarEvent;
+            closeCustomDialog();
+            if (!ev) return;
+            // Celodenní akce: konec je v kalendářích první den po skončení
+            const dayAfterEnd = new Date(ev.end.getFullYear(), ev.end.getMonth(), ev.end.getDate() + 1);
+            const params = new URLSearchParams({
+                action: 'TEMPLATE',
+                text: ev.title,
+                dates: `${ymd(ev.start)}/${ymd(dayAfterEnd)}`,
+                details: ev.desc,
+                location: ev.location || ''
+            });
+            window.open('https://calendar.google.com/calendar/render?' + params.toString(), '_blank', 'noopener');
+        }
 
-            const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+        function icsEscape(text) {
+            return String(text || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+        }
+
+        function addPendingEventToPhone() {
+            const ev = pendingCalendarEvent;
+            closeCustomDialog();
+            if (!ev) return;
+            const dayAfterEnd = new Date(ev.end.getFullYear(), ev.end.getMonth(), ev.end.getDate() + 1);
+            const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+            const lines = [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//Zdaracek PWA//CS',
+                'CALSCALE:GREGORIAN',
+                'BEGIN:VEVENT',
+                `UID:${ymd(ev.start)}-${Math.random().toString(36).slice(2)}@zdaracek`,
+                `DTSTAMP:${stamp}`,
+                `SUMMARY:${icsEscape(ev.title)}`,
+                `DESCRIPTION:${icsEscape(ev.desc)}`
+            ];
+            if (ev.location) lines.push(`LOCATION:${icsEscape(ev.location)}`);
+            lines.push(`DTSTART;VALUE=DATE:${ymd(ev.start)}`, `DTEND;VALUE=DATE:${ymd(dayAfterEnd)}`, 'END:VEVENT', 'END:VCALENDAR');
+            const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${title.replace(/[^a-zA-Z0-9]/g, '_')}.ics`;
+            a.download = (ev.title.replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim() || 'akce') + '.ics';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            if (!isIosDevice()) {
+                setTimeout(() => showAppAlert('Když se soubor jen stáhne, otevři ho (třeba z oznámení nahoře) a akce se uloží do kalendáře. Kdyby to nešlo, zvol příště Kalendář Google.', 'Kalendář'), 700);
+            }
         }
 
         // Správce aktualit: smí psát aktuality, ale nevidí vzkazy, omluvenky ani počítadlo
@@ -6024,11 +6090,9 @@ function openInsertSongLinkModal() {
                 showAppAlert('Tato akce nemá nastavené žádné datum pro kalendář.');
                 return;
             }
-            exportEventToPhoneCalendar(
-                currentOpenedNewsItem.title, 
-                currentOpenedNewsItem.eventDate, 
-                currentOpenedNewsItem.shortDesc
-            );
+            const ev = calendarEventFromNews(currentOpenedNewsItem);
+            if (!ev) { showAppAlert('Datum akce není ve správném formátu pro kalendář.'); return; }
+            openCalendarChooser(ev);
         }
         function seekAudio(scrubber, playerId) {
             if (currentPlayingPlayer === playerId && audioObject) {
@@ -6668,11 +6732,17 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.7.1",
-            type: "current",
+            type: "past",
             title: "Pořadí lišty",
             desc: "Verze 4.7.1 (24. 12. 2026)\n- ve výchozí spodní liště jsou Aktuality úplně vlevo, za nimi Audio\n- kdo si lištu upravil, má ji dál po svém"
         },        {
             version: "v4.8.0",
+            type: "current",
+            title: "Přidání do kalendáře",
+            desc: "Verze 4.8.0 (24. 12. 2026)\n- ikonka kalendáře u akce nabídne Kalendář Google nebo kalendář v telefonu\n- v kalendáři je i místo akce a odkaz na aplikaci\n- soubor s akcí má normální název s diakritikou"
+        },
+        {
+            version: "v4.9.0",
             type: "future",
             title: "Klavírek",
             desc: "Budoucí verze\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku"
