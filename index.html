@@ -5521,6 +5521,21 @@ function openInsertSongLinkModal() {
             }
         }
 
+        // Počítadlo přehrání pro sbormistry: anonymně +1, nejvýš jednou za 30 minut na písničku a telefon
+        function countSongPlay(songId) {
+            try {
+                if (!songId || localStorage.getItem('sbor_is_teacher') === 'true' || !navigator.onLine) return;
+                const seen = JSON.parse(localStorage.getItem('sbor_play_counted') || '{}');
+                const now = Date.now();
+                if (seen[songId] && now - seen[songId] < 30 * 60 * 1000) return;
+                seen[songId] = now;
+                localStorage.setItem('sbor_play_counted', JSON.stringify(seen));
+                ensureUser().then(() => db.collection('songs').doc(songId)
+                    .update({ playCount: firebase.firestore.FieldValue.increment(1) }))
+                    .catch(() => {});
+            } catch (e) {}
+        }
+
         async function togglePlayer(src, playerId, songTitle) {
             triggerHaptic('medium');
             const playerBox = document.getElementById(playerId);
@@ -5561,6 +5576,7 @@ function openInsertSongLinkModal() {
                 }
 
                 trackAudioPlayForStreak();
+                countSongPlay(currentOpenedSongId);
                 audioObject.playbackRate = currentPlaybackSpeed;
                 if (playSvg) playSvg.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
                 document.getElementById('global-mini-play-svg').innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
@@ -6796,9 +6812,14 @@ function listenToChatMessages(chatId) {
             desc: "Verze 4.8.1 (24. 12. 2026)\n- sdílení má známou ikonku se šipkou\n- sdílí se jen to hlavní: název, kdy, kde, krátký popis a odkaz na aplikaci"
         },        {
             version: "v4.8.2",
-            type: "current",
+            type: "past",
             title: "Noty prsty",
             desc: "Verze 4.8.2 (24. 12. 2026)\n- noty v aplikaci jdou zvětšit a zmenšit dvěma prsty, až na 300 %\n- kdo má Cvičení ve spodní liště nebo v kroužku, nevidí ho už navíc v Nastavení\n(díky Míšovi za tipy)"
+        },        {
+            version: "v4.8.3",
+            type: "current",
+            title: "Počítadlo přehrání",
+            desc: "Verze 4.8.3 (24. 12. 2026)\n- u písničky se konečně počítá, kolikrát si ji zpěváci pustili (anonymně)\n- jeden telefon se u jedné písničky započítá nejvýš jednou za půl hodiny"
         },        {
             version: "v4.9.0",
             type: "future",
