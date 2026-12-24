@@ -1312,6 +1312,19 @@
         body.dark-mode .notes-track-btn, body.dark-mode .notes-zoom-btn { background: rgba(255,255,255,0.06); color: #ff85a6; }
         body.dark-mode .notes-track-btn.playing { background: var(--primary); color: #fff; }
         body.dark-mode .notes-link { color: #ff85a6; }
+
+        /* === PÍSMO SBORU (KARMA) NA NADPISY, podle logomanuálu === */
+        @font-face { font-family: 'Karma'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/karma-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'Karma'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/karma-latin-ext-400-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+        @font-face { font-family: 'Karma'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/karma-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'Karma'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/karma-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+        @font-face { font-family: 'Karma'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/karma-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'Karma'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/karma-latin-ext-700-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+        h1, h2, h3, h1 *, h2 *, h3 *, .section-title, .aktuality-header, .calendar-header,
+        .nb-title, .nb-title *, #modal-news-title, .news-title, .song-title, .song-name, .greeting, .welcome-title {
+            font-family: 'Karma', Georgia, serif !important;
+        }
+        h1, h2, h3, #modal-news-title { line-height: 1.18; }
         .modal-section { display: none; }
         .modal-section.active { display: block; }
 
@@ -6507,12 +6520,18 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.5.0",
-            type: "current",
+            type: "past",
             title: "Noty v aplikaci",
             desc: "Verze 4.5.0 (22. 12. 2026)\n- záložka Noty v detailu písničky ukáže noty přímo v aplikaci, i bez internetu\n- nad notami jde pustit svůj hlas nebo doprovod a zpívat podle not\n- noty jde zvětšit a zmenšit"
         },
         {
             version: "v4.6.0",
+            type: "current",
+            title: "Písmo sboru",
+            desc: "Verze 4.6.0 (24. 12. 2026)\n- nadpisy, názvy písniček a aktualit jsou v písmu sboru Karma podle logomanuálu\n- ostatní texty zůstávají v systémovém písmu, aby se dobře četly\n- písmo je přímo v aplikaci, funguje i bez internetu"
+        },
+        {
+            version: "v4.7.0",
             type: "future",
             title: "Klavírek",
             desc: "Budoucí verze\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku"

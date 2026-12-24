@@ -1,5 +1,5 @@
 // Při každé změně tohoto souboru nebo ikon zvyš číslo verze.
-const CACHE_NAME = 'zdaracek-v31';
+const CACHE_NAME = 'zdaracek-v32';
 // Sem si aplikace sama ukládá nahrávky a noty (viz index.html), nemazat.
 const MEDIA_CACHE = 'zdaracek-offline-media-v1';
 
@@ -10,7 +10,13 @@ const APP_FILES = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './vendor/pdfjs/pdf.min.js',
-  './vendor/pdfjs/pdf.worker.min.js'
+  './vendor/pdfjs/pdf.worker.min.js',
+  './fonts/karma-latin-400-normal.woff2',
+  './fonts/karma-latin-600-normal.woff2',
+  './fonts/karma-latin-700-normal.woff2',
+  './fonts/karma-latin-ext-400-normal.woff2',
+  './fonts/karma-latin-ext-600-normal.woff2',
+  './fonts/karma-latin-ext-700-normal.woff2'
 ];
 
 // Knihovny, bez kterých se aplikace offline nespustí
