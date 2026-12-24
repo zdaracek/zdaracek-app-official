@@ -1301,7 +1301,9 @@
         .notes-track-btn.playing { background: var(--primary); color: #fff; border-color: var(--primary); }
         .notes-track-time { font-weight: 600; font-size: 0.78rem; opacity: 0.85; }
         .notes-viewer { background: #fff; border: 1px solid var(--card-border); border-radius: 16px; overflow: auto; max-height: 62vh; -webkit-overflow-scrolling: touch; }
+        .notes-pages { will-change: transform; }
         .notes-pages canvas { display: block; margin: 0 auto; max-width: none; }
+        .notes-viewer { touch-action: pan-x pan-y; }
         .notes-pages canvas + canvas { border-top: 1px solid #e6e6e6; }
         .notes-status { padding: 24px 16px; text-align: center; color: #6b6b6b; font-size: 0.9rem; }
         .notes-tools { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
@@ -2262,7 +2264,7 @@
                 </div>
 
                 <!-- Ladička a rytmy (dříve karta Cvičení ve spodní liště) -->
-                <div class="card glass">
+                <div class="card glass" id="settings-practice-card">
                     <h3 style="padding-right:0;">Ladička a rytmy</h3>
                     <p style="font-size: 0.85rem;">Klavír, ladička, metronom a rytmická cvičení. Ikonku Cvičení si můžeš dát i do spodní lišty v její úpravě.</p>
                     <button class="voice-btn" style="width:100%; margin-top:12px;" onclick="switchTab('cviceni')">Otevřít ladičku a rytmy</button>
@@ -5143,7 +5145,8 @@ function openInsertSongLinkModal() {
 
         // === NOTY: zobrazení PDF přímo v aplikaci + přehrávání k notám ===
         let notesSong = null, notesRenderedFor = null, notesPdfDoc = null, notesZoom = 1, notesLoadToken = 0;
-        const NOTES_ZOOMS = [0.75, 1, 1.25, 1.5, 2];
+        const NOTES_ZOOMS = [0.75, 1, 1.25, 1.5, 2, 2.5, 3];
+        const NOTES_MIN_ZOOM = 0.75, NOTES_MAX_ZOOM = 3;
 
         function loadPdfJs() {
             if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
@@ -5264,12 +5267,58 @@ function openInsertSongLinkModal() {
             pages.appendChild(frag);
         }
 
+        // Zvětšování not dvěma prsty: během gesta se noty jen plynule zvětší, po puštění se překreslí ostře
+        (function setupNotesPinch() {
+            const viewer = document.getElementById('notes-viewer');
+            const pages = document.getElementById('notes-pages');
+            if (!viewer || !pages) return;
+            let startDist = 0, startZoom = 1, liveScale = 1, originX = 0, originY = 0, pinching = false;
+            const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+            viewer.addEventListener('touchstart', e => {
+                if (e.touches.length !== 2) return;
+                pinching = true;
+                startDist = dist(e.touches);
+                startZoom = notesZoom;
+                liveScale = 1;
+                const r = viewer.getBoundingClientRect();
+                originX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left + viewer.scrollLeft;
+                originY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top + viewer.scrollTop;
+                pages.style.transformOrigin = `${originX}px ${originY}px`;
+                e.preventDefault();
+            }, { passive: false });
+            viewer.addEventListener('touchmove', e => {
+                if (!pinching || e.touches.length !== 2) return;
+                const target = Math.max(NOTES_MIN_ZOOM, Math.min(NOTES_MAX_ZOOM, startZoom * dist(e.touches) / startDist));
+                liveScale = target / startZoom;
+                pages.style.transform = `scale(${liveScale})`;
+                e.preventDefault();
+            }, { passive: false });
+            const end = e => {
+                if (!pinching || (e.touches && e.touches.length >= 2)) return;
+                pinching = false;
+                const newZoom = Math.round(startZoom * liveScale * 100) / 100;
+                if (Math.abs(newZoom - startZoom) < 0.03) { pages.style.transform = ''; return; }
+                // Po překreslení podržíme stejné místo not pod prsty
+                const fx = originX / (pages.scrollWidth || 1), fy = originY / (pages.scrollHeight || 1);
+                const r = viewer.getBoundingClientRect();
+                const sx = originX - viewer.scrollLeft, sy = originY - viewer.scrollTop;
+                notesZoom = newZoom;
+                document.getElementById('notes-zoom-label').innerText = Math.round(notesZoom * 100) + ' %';
+                showSongNotes().then(() => {
+                    pages.style.transform = '';
+                    viewer.scrollLeft = Math.max(0, fx * pages.scrollWidth - sx);
+                    viewer.scrollTop = Math.max(0, fy * pages.scrollHeight - sy);
+                });
+            };
+            viewer.addEventListener('touchend', end);
+            viewer.addEventListener('touchcancel', end);
+        })();
+
         function zoomNotes(dir) {
             triggerHaptic('light');
-            let idx = NOTES_ZOOMS.indexOf(notesZoom);
-            if (idx < 0) idx = 1;
-            idx = Math.max(0, Math.min(NOTES_ZOOMS.length - 1, idx + dir));
-            notesZoom = NOTES_ZOOMS[idx];
+            let next = dir > 0 ? NOTES_ZOOMS.find(z => z > notesZoom + 0.01) : [...NOTES_ZOOMS].reverse().find(z => z < notesZoom - 0.01);
+            if (next === undefined) next = notesZoom;
+            notesZoom = next;
             document.getElementById('notes-zoom-label').innerText = Math.round(notesZoom * 100) + ' %';
             showSongNotes();
         }
@@ -6742,9 +6791,14 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.8.1",
-            type: "current",
+            type: "past",
             title: "Sdílení akce",
             desc: "Verze 4.8.1 (24. 12. 2026)\n- sdílení má známou ikonku se šipkou\n- sdílí se jen to hlavní: název, kdy, kde, krátký popis a odkaz na aplikaci"
+        },        {
+            version: "v4.8.2",
+            type: "current",
+            title: "Noty prsty",
+            desc: "Verze 4.8.2 (24. 12. 2026)\n- noty v aplikaci jdou zvětšit a zmenšit dvěma prsty, až na 300 %\n- kdo má Cvičení ve spodní liště nebo v kroužku, nevidí ho už navíc v Nastavení\n(díky Míšovi za tipy)"
         },        {
             version: "v4.9.0",
             type: "future",
@@ -6898,6 +6952,9 @@ function listenToChatMessages(chatId) {
         if (practiceBack) practiceBack.style.display = (activeDockOrder.includes('cviceni') || floatSlotId === 'cviceni') ? 'none' : '';
         const msgCard = document.getElementById('settings-messages-card');
         if (msgCard) msgCard.style.display = (activeDockOrder.includes('vzkazy') || floatSlotId === 'vzkazy') ? 'none' : 'block';
+        // Když má někdo Cvičení v liště nebo v kroužku, karta v Nastavení by byla zbytečně dvakrát
+        const practiceCard = document.getElementById('settings-practice-card');
+        if (practiceCard) practiceCard.style.display = (activeDockOrder.includes('cviceni') || floatSlotId === 'cviceni') ? 'none' : '';
     }
 
     function renderInactivePool() {
