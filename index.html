@@ -1548,6 +1548,16 @@
             align-self: flex-start;
             border-bottom-left-radius: 4px;
         }
+        .exc-day { margin-bottom: 14px; }
+        .exc-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px 6px; }
+        .exc-day-title { font-weight: 800; color: var(--primary); font-size: 0.95rem; }
+        .exc-day-event { font-weight: 600; color: var(--text-muted); font-size: 0.8rem; }
+        .exc-day-count { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+        .exc-row { padding: 10px 12px; border-radius: 12px; background: var(--input-bg); border: 1px solid var(--card-border); margin-bottom: 6px; cursor: pointer; }
+        .exc-row-name { font-weight: 700; font-size: 0.92rem; }
+        .exc-row-reason { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+        .exc-past-toggle { width: 100%; margin: 6px 0 10px; padding: 10px; border-radius: 12px; border: 1px dashed var(--card-border); background: transparent; color: var(--text-muted); font-weight: 700; font-size: 0.85rem; cursor: pointer; font-family: inherit; }
+        .exc-past .exc-row { opacity: 0.7; }
         .chat-conv-item {
             padding: 12px 14px;
             border-radius: 14px;
@@ -2832,8 +2842,18 @@
 
         <!-- Učitelský seznam konverzací -->
         <div id="anon-teacher-list-view" style="flex: 1; overflow-y: auto; display: none;">
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Anonymní vzkazy od zpěváků (vidíte je jen vy sbormistři):</p>
-            <div id="anon-conversations-container"></div>
+            <div class="seg-row" style="margin-bottom: 12px;">
+                <button type="button" class="seg-btn active" id="teacher-tab-convs" onclick="setTeacherMsgTab('convs')">Konverzace</button>
+                <button type="button" class="seg-btn" id="teacher-tab-excuses" onclick="setTeacherMsgTab('excuses')">Omluvenky</button>
+            </div>
+            <div id="teacher-convs-pane">
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Anonymní vzkazy od zpěváků (vidíte je jen vy sbormistři):</p>
+                <div id="anon-conversations-container"></div>
+            </div>
+            <div id="teacher-excuses-pane" style="display:none;">
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">Kdo kdy nepřijde, seřazené podle data. Klepnutím otevřeš konverzaci.</p>
+                <div id="excuse-overview-container"></div>
+            </div>
         </div>
         
         <!-- Co chce zpěvák poslat: omluvenku, nebo zprávu -->
@@ -6288,6 +6308,7 @@ function loadTeacherConversations() {
         container.innerHTML = '';
         const docs = [];
         snapshot.forEach(doc => docs.push(doc));
+        renderExcuseOverview(docs);
         const ms = d => { const t = d.data().lastUpdated; return t && t.toMillis ? t.toMillis() : 0; };
         docs.sort((a, b) => ms(b) - ms(a));
         if (docs.length === 0) {
@@ -6324,6 +6345,115 @@ function loadTeacherConversations() {
             container.appendChild(item);
         });
     }, err => showAppAlert(translateErrorToCzech(err), 'Vzkazy'));
+}
+
+// === PŘEHLED OMLUVENEK PODLE DATA (jen pro sbormistry) ===
+let teacherMsgTab = 'convs';
+let showPastExcuses = false;
+let lastExcuseDocs = [];
+
+function setTeacherMsgTab(tab) {
+    triggerHaptic('light');
+    teacherMsgTab = tab;
+    document.getElementById('teacher-tab-convs').classList.toggle('active', tab === 'convs');
+    document.getElementById('teacher-tab-excuses').classList.toggle('active', tab === 'excuses');
+    document.getElementById('teacher-convs-pane').style.display = tab === 'convs' ? '' : 'none';
+    document.getElementById('teacher-excuses-pane').style.display = tab === 'excuses' ? '' : 'none';
+}
+
+function parseExcuse(text) {
+    const t = String(text || '');
+    if (!t.startsWith('📋 OMLUVENKA')) return null;
+    const get = key => ((t.match(new RegExp('^' + key + ': (.*)$', 'm')) || [])[1] || '').trim();
+    const kdy = get('Kdy');
+    const m = kdy.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+    return { name: get('Jméno') || 'Bez jména', kdy, reason: get('Důvod'), note: get('Poznámka'),
+             date: m ? new Date(+m[3], +m[2] - 1, +m[1]) : null };
+}
+
+function eventNameForDate(d) {
+    if (!d || typeof globalNewsList === 'undefined') return '';
+    const key = `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+    const hit = (globalNewsList || []).find(n => String(n.eventDate || '').replace(/\s+/g, ' ').trim().startsWith(key));
+    return hit ? hit.title : '';
+}
+
+function renderExcuseOverview(docs) {
+    if (docs) lastExcuseDocs = docs;
+    const box = document.getElementById('excuse-overview-container');
+    if (!box) return;
+    const items = [];
+    lastExcuseDocs.forEach(doc => {
+        const data = doc.data();
+        (data.messages || []).forEach(msg => {
+            if (msg.sender === 'teacher') return;
+            const ex = parseExcuse(msg.text);
+            if (ex) items.push(Object.assign(ex, { chatId: doc.id }));
+        });
+    });
+    const tab = document.getElementById('teacher-tab-excuses');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const upcoming = items.filter(i => !i.date || i.date >= today);
+    if (tab) tab.textContent = upcoming.length ? `Omluvenky (${upcoming.length})` : 'Omluvenky';
+    if (!items.length) {
+        box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Zatím žádné omluvenky.</p>';
+        return;
+    }
+    const groups = {};
+    items.forEach(i => {
+        const k = i.date ? i.date.getTime() : 0;
+        (groups[k] = groups[k] || { date: i.date, kdy: i.kdy, list: [] }).list.push(i);
+    });
+    const all = Object.values(groups).sort((a, b) => (a.date ? a.date.getTime() : 9e15) - (b.date ? b.date.getTime() : 9e15));
+    const future = all.filter(g => !g.date || g.date >= today);
+    const past = all.filter(g => g.date && g.date < today).reverse();
+    box.innerHTML = '';
+    const renderGroup = (g, parent) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'exc-day';
+        const head = document.createElement('div');
+        head.className = 'exc-day-head';
+        const left = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'exc-day-title';
+        title.textContent = g.date ? formatExcuseDate(g.date) : (g.kdy || 'Bez data');
+        left.appendChild(title);
+        const ev = eventNameForDate(g.date);
+        if (ev) { const e = document.createElement('div'); e.className = 'exc-day-event'; e.textContent = ev; left.appendChild(e); }
+        const cnt = document.createElement('div');
+        cnt.className = 'exc-day-count';
+        const n = g.list.length;
+        cnt.textContent = n + (n === 1 ? ' omluvenka' : (n < 5 ? ' omluvenky' : ' omluvenek'));
+        head.appendChild(left); head.appendChild(cnt);
+        wrap.appendChild(head);
+        g.list.sort((a, b) => a.name.localeCompare(b.name, 'cs')).forEach(i => {
+            const row = document.createElement('div');
+            row.className = 'exc-row';
+            const nm = document.createElement('div'); nm.className = 'exc-row-name'; nm.textContent = i.name;
+            const rs = document.createElement('div'); rs.className = 'exc-row-reason';
+            rs.textContent = i.reason + (i.note ? ' · ' + i.note : '');
+            row.appendChild(nm); row.appendChild(rs);
+            row.onclick = () => openTeacherChatRoom(i.chatId, i.name);
+            wrap.appendChild(row);
+        });
+        parent.appendChild(wrap);
+    };
+    if (future.length) future.forEach(g => renderGroup(g, box));
+    else box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Na žádnou nadcházející zkoušku ani akci se zatím nikdo neomluvil.</p>';
+    if (past.length) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'exc-past-toggle';
+        btn.textContent = showPastExcuses ? 'Skrýt proběhlé' : `Zobrazit proběhlé (${past.reduce((s, g) => s + g.list.length, 0)})`;
+        btn.onclick = () => { showPastExcuses = !showPastExcuses; renderExcuseOverview(); };
+        box.appendChild(btn);
+        if (showPastExcuses) {
+            const pw = document.createElement('div');
+            pw.className = 'exc-past';
+            past.forEach(g => renderGroup(g, pw));
+            box.appendChild(pw);
+        }
+    }
 }
 
 function openTeacherChatRoom(chatId, title) {
@@ -6526,12 +6656,18 @@ function listenToChatMessages(chatId) {
         },
         {
             version: "v4.6.0",
-            type: "current",
+            type: "past",
             title: "Písmo sboru",
             desc: "Verze 4.6.0 (24. 12. 2026)\n- nadpisy, názvy písniček a aktualit jsou v písmu sboru Karma podle logomanuálu\n- ostatní texty zůstávají v systémovém písmu, aby se dobře četly\n- písmo je přímo v aplikaci, funguje i bez internetu"
         },
         {
             version: "v4.7.0",
+            type: "current",
+            title: "Přehled omluvenek",
+            desc: "Verze 4.7.0 (24. 12. 2026)\n- sbormistři mají ve Vzkazech záložku Omluvenky: kdo kdy nepřijde, seřazené podle data\n- u data je vidět i akce z aktualit, třeba koncert\n- proběhlé omluvenky jsou schované pod tlačítkem"
+        },
+        {
+            version: "v4.8.0",
             type: "future",
             title: "Klavírek",
             desc: "Budoucí verze\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku"
