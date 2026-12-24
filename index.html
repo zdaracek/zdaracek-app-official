@@ -732,6 +732,14 @@
             padding: 10px 18px;
         }
 
+        .update-banner { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translate(-50%, -150%); z-index: 3000;
+            width: min(92vw, 420px); box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 16px;
+            background: var(--primary); color: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); transition: transform 0.35s ease; }
+        .update-banner.show { transform: translate(-50%, 0); }
+        .update-banner-text { flex: 1; font-size: 0.9rem; line-height: 1.3; }
+        .update-banner-text b { display: block; font-size: 0.95rem; }
+        .update-banner-btn { background: #fff; color: var(--primary); border: none; border-radius: 999px; padding: 9px 14px; font-weight: 800; font-size: 0.85rem; cursor: pointer; font-family: inherit; white-space: nowrap; }
+        .update-banner-close { background: transparent; border: none; color: rgba(255,255,255,0.8); font-size: 1.1rem; cursor: pointer; padding: 4px 6px; }
         .update-dot {
             position: absolute;
             top: 6px;
@@ -2063,6 +2071,11 @@
     </style>
 </head>
 <body>
+    <div id="update-banner" class="update-banner" role="status" aria-live="polite">
+        <div class="update-banner-text"><b>Nová verze aplikace</b>Aktualizace trvá pár vteřin.</div>
+        <button type="button" class="update-banner-btn" onclick="applyAppUpdate()">Aktualizovat</button>
+        <button type="button" class="update-banner-close" onclick="hideUpdateBanner()" aria-label="Zavřít">✕</button>
+    </div>
 
     <div class="container">
         <!-- ZÁLOŽKA 1: CVIČENÍ (LADIČKA, KLAVÍR, CHYTRÝ METRONOM A RYTMS) -->
@@ -3113,6 +3126,50 @@
             return (await anonymousSignIn).user;
         }
 
+        // === NOVÁ VERZE: hláška nahoře + červená tečka u Nastavení ===
+        // Běžící verzi bereme z historie verzí (položka "current"); na webu porovnáváme s tím, co je nahrané.
+        function runningAppVersion() {
+            try { return (VERSION_TIMELINE_DATA.find(v => v.type === 'current') || {}).version || ''; } catch (e) { return ''; }
+        }
+        let lastUpdateCheck = 0, updateBannerDismissedFor = '';
+        async function checkForAppUpdate(force) {
+            if (!navigator.onLine) return;
+            const now = Date.now();
+            if (!force && now - lastUpdateCheck < 10 * 60 * 1000) return;
+            lastUpdateCheck = now;
+            try {
+                const html = await fetch('index.html?v=' + now, { cache: 'no-store' }).then(r => r.ok ? r.text() : '');
+                const m = html.match(/version:\s*"(v[\d.]+)",\s*type:\s*"current"/);
+                const online = m ? m[1] : '';
+                const mine = runningAppVersion();
+                if (online && mine && online !== mine) {
+                    const dot = document.getElementById('update-notification-dot');
+                    if (dot) dot.style.display = 'block';
+                    if (!updateBannerDismissedFor) showUpdateBanner();
+                }
+                navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+            } catch (e) {}
+        }
+        function showUpdateBanner() { document.getElementById('update-banner').classList.add('show'); }
+        function hideUpdateBanner() {
+            triggerHaptic('light');
+            document.getElementById('update-banner').classList.remove('show');
+            // Po zavření se hláška ukáže znovu až za 6 hodin; červená tečka u Nastavení zůstává
+            updateBannerDismissedFor = '*';
+            setTimeout(() => { updateBannerDismissedFor = ''; }, 6 * 60 * 60 * 1000);
+        }
+        function applyAppUpdate() {
+            triggerHaptic('medium');
+            document.querySelector('#update-banner .update-banner-text').innerHTML = '<b>Aktualizuji…</b>Chvilku strpení.';
+            const done = () => window.location.reload();
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistration()
+                    .then(r => r ? r.update() : null)
+                    .catch(() => {})
+                    .finally(() => setTimeout(done, 600));
+            } else done();
+        }
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js')
@@ -3122,12 +3179,16 @@
                             installingWorker.onstatechange = () => {
                                 if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
                                     document.getElementById('update-notification-dot').style.display = 'block';
+                                    checkForAppUpdate(true);
                                 }
                             };
                         };
                     }).catch(() => {});
+                setTimeout(() => checkForAppUpdate(true), 4000);
             });
         }
+        // Appka často zůstává otevřená na pozadí: zkontrolujeme novou verzi, když se k ní člověk vrátí.
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForAppUpdate(false); });
 
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
@@ -6817,9 +6878,14 @@ function listenToChatMessages(chatId) {
             desc: "Verze 4.8.2 (24. 12. 2026)\n- noty v aplikaci jdou zvětšit a zmenšit dvěma prsty, až na 300 %\n- kdo má Cvičení ve spodní liště nebo v kroužku, nevidí ho už navíc v Nastavení\n(díky Míšovi za tipy)"
         },        {
             version: "v4.8.3",
-            type: "current",
+            type: "past",
             title: "Počítadlo přehrání",
             desc: "Verze 4.8.3 (24. 12. 2026)\n- u písničky se konečně počítá, kolikrát si ji zpěváci pustili (anonymně)\n- jeden telefon se u jedné písničky započítá nejvýš jednou za půl hodiny"
+        },        {
+            version: "v4.8.4",
+            type: "current",
+            title: "Hláška o nové verzi",
+            desc: "Verze 4.8.4 (24. 12. 2026)\n- když vyjde nová verze, nahoře vyskočí hláška s tlačítkem Aktualizovat\n- appka novou verzi hledá i když se k ní vrátíš z pozadí"
         },        {
             version: "v4.9.0",
             type: "future",
