@@ -118,6 +118,71 @@
             gap: 16px;
         }
 
+
+        /* Responzivní vylepšení pro PC / široké obrazovky (šířka nad 768px) */
+        @media (min-width: 769px) {
+            .container {
+                max-width: 1200px;
+                padding: 24px 32px;
+            }
+            .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 24px;
+            }
+            #news-grid-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            #audio-grid-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            #tab-kalendar {
+                display: grid;
+                grid-template-columns: 1.1fr 0.9fr;
+                gap: 24px;
+                align-items: start;
+            }
+            #tab-kalendar .calendar-header {
+                grid-column: 2;
+                margin-top: 0;
+            }
+            #tab-kalendar .card.glass:has(#calendar-days-grid) {
+                grid-column: 2;
+            }
+            #tab-kalendar #calendar-next-event-countdown {
+                grid-column: 2;
+            }
+            #tab-kalendar .section-title {
+                grid-column: 1;
+                grid-row: 1;
+                margin-top: 0;
+            }
+            #tab-kalendar #calendar-events-container {
+                grid-column: 1;
+                grid-row: 1;
+                margin-top: 42px;
+                grid-template-columns: 1fr !important;
+            }
+            #tab-kalendar .calendar-grid {
+                max-width: none;
+                margin: 0;
+            }
+
+
+
+            #tab-nastaveni .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            #tab-nastaveni .grid > .card:first-child {
+                grid-column: 1 / -1;
+            }
+
+            #tab-aktuality .aktuality-header {
+                margin-bottom: 24px;
+            }
+        }
+
         .card {
             border-radius: 24px;
             padding: 20px;
@@ -556,6 +621,47 @@
             70% { box-shadow: 0 0 0 8px rgba(107, 29, 47, 0); }
             100% { box-shadow: 0 0 0 0 rgba(107, 29, 47, 0); }
         }
+        /* Omluvenka v hlavním kalendáři a výběru */
+        .calendar-day.excused-day {
+            background: rgba(220, 50, 50, 0.18) !important;
+            border-color: rgba(220, 50, 50, 0.5) !important;
+            color: #d32f2f !important;
+        }
+        body.dark-mode .calendar-day.excused-day {
+            background: rgba(255, 82, 82, 0.22) !important;
+            border-color: rgba(255, 82, 82, 0.5) !important;
+            color: #ff8a80 !important;
+        }
+        .calendar-day.excused-day.has-event {
+            background: rgba(220, 50, 50, 0.25) !important;
+            border-color: #d32f2f !important;
+            color: #d32f2f !important;
+            position: relative;
+            overflow: hidden;
+            background-image: repeating-linear-gradient(45deg, rgba(211, 47, 47, 0.15), rgba(211, 47, 47, 0.15) 3px, transparent 3px, transparent 6px) !important;
+        }
+        .calendar-day.excused-day.has-event::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, transparent 46%, #d32f2f 48%, #d32f2f 52%, transparent 54%);
+            pointer-events: none;
+        }
+
+        .picker-monday-thursday {
+            background: rgba(107, 29, 47, 0.12) !important;
+            border-color: rgba(107, 29, 47, 0.3) !important;
+        }
+        .picker-past-attended {
+            background: rgba(46, 125, 50, 0.15) !important;
+            border-color: rgba(46, 125, 50, 0.4) !important;
+            color: #2e7d32 !important;
+        }
+        body.dark-mode .picker-past-attended {
+            background: rgba(76, 175, 80, 0.2) !important;
+            border-color: rgba(76, 175, 80, 0.4) !important;
+            color: #81c784 !important;
+        }
 
         .countdown-pill-card {
             margin-top: 12px;
@@ -609,6 +715,26 @@
             max-width: 100%;
         }
 
+        /* Plovoucí indikátor aktivní záložky (Apple / Xiaomi štítek) */
+        .nav-pill-indicator {
+            position: absolute;
+            top: 6px;
+            bottom: 6px;
+            left: 0;
+            width: 0;
+            transform: translateX(0);
+            background: var(--primary);
+            border-radius: 30px;
+            z-index: 1;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 0 8px 22px var(--primary-glow);
+            pointer-events: none;
+        }
+        body.vip-diamond-bordo .nav-pill-indicator {
+            background: linear-gradient(135deg, #7a2136 0%, #521523 100%) !important;
+        }
+
+
         .nav-item {
             background: transparent;
             border: none;
@@ -621,9 +747,10 @@
             cursor: pointer;
             color: var(--text-muted);
             gap: 4px;
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transition: color 0.3s ease, transform 0.2s ease;
             position: relative;
             min-width: 58px;
+            z-index: 2;
         }
 
         .nav-item svg { width: 22px; height: 22px; transition: transform 0.3s ease; }
@@ -726,10 +853,10 @@
         }
 
         .nav-item.active {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 8px 22px var(--primary-glow);
-            padding: 10px 18px;
+            background: transparent;
+            color: #ffffff;
+            box-shadow: none;
+            padding: 9px 13px;
         }
 
         .update-banner { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translate(-50%, -150%); z-index: 3000;
@@ -953,6 +1080,81 @@
             from { transform: translateY(100%); opacity: 0.5; }
             to { transform: translateY(0); opacity: 1; }
         }
+
+        /* Moderní Xiaomi/Apple morphing animace pro kartu písničky */
+        @keyframes morphSongOpen {
+            0% {
+                transform: scale(0.85) translateY(40px) skewX(2deg);
+                opacity: 0;
+                border-radius: 48px;
+            }
+            60% {
+                transform: scale(1.02) translateY(-4px) skewX(-0.5deg);
+                opacity: 1;
+                border-radius: 32px;
+
+        /* Rapid Card Stack & Kinetic Typography Staggered Animation */
+        @keyframes rapidCardStack {
+            0% {
+                opacity: 0;
+                transform: translateY(30px) scale(0.94);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .song-card {
+            animation: rapidCardStack 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+
+        /* Kinetic Typography word-by-word reveal inside modal */
+        @keyframes kineticWordReveal {
+            0% {
+                opacity: 0;
+                transform: translateY(14px) rotate(3deg);
+                filter: blur(4px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) rotate(0deg);
+                filter: blur(0);
+            }
+        }
+
+        /* Staggered card animation pro nastavení a aktuality */
+        #tab-aktuality .card, #tab-nastaveni .card {
+            animation: rapidCardStack 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+
+        #tab-nastaveni .card:nth-child(1) { animation-delay: 0.04s; }
+        #tab-nastaveni .card:nth-child(2) { animation-delay: 0.08s; }
+        #tab-nastaveni .card:nth-child(3) { animation-delay: 0.12s; }
+        #tab-nastaveni .card:nth-child(4) { animation-delay: 0.16s; }
+        #tab-nastaveni .card:nth-child(5) { animation-delay: 0.20s; }
+        #tab-nastaveni .card:nth-child(6) { animation-delay: 0.24s; }
+        #tab-nastaveni .card:nth-child(7) { animation-delay: 0.28s; }
+        #tab-nastaveni .card:nth-child(8) { animation-delay: 0.32s; }
+
+        .kinetic-word {
+            display: inline-block;
+            opacity: 0;
+            animation: kineticWordReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+            }
+            100% {
+                transform: scale(1) translateY(0) skewX(0);
+                opacity: 1;
+                border-radius: 36px;
+            }
+        }
+
+        #song-modal.active .modal-card {
+            animation: morphSongOpen 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+        }
+
 
         .modal-close {
             position: absolute;
@@ -1330,9 +1532,19 @@
         @font-face { font-family: 'Karma'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/karma-latin-ext-600-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
         @font-face { font-family: 'Karma'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/karma-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
         @font-face { font-family: 'Karma'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/karma-latin-ext-700-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+        
+        /* Výchozí stav: patkové písmo (Karma) na nadpisech a hlavních prvcích je aktivní, pokud NENÍ zapnutý no-serif (normální) režim */
         h1, h2, h3, h1 *, h2 *, h3 *, .section-title, .aktuality-header, .calendar-header,
         .nb-title, .nb-title *, #modal-news-title, .news-title, .song-title, .song-name, .greeting, .welcome-title {
             font-family: 'Karma', Georgia, serif !important;
+        }
+        body.no-serif h1, body.no-serif h2, body.no-serif h3, 
+        body.no-serif h1 *, body.no-serif h2 *, body.no-serif h3 *, 
+        body.no-serif .section-title, body.no-serif .aktuality-header, body.no-serif .calendar-header,
+        body.no-serif .nb-title, body.no-serif .nb-title *, body.no-serif #modal-news-title, 
+        body.no-serif .news-title, body.no-serif .song-title, body.no-serif .song-name, 
+        body.no-serif .greeting, body.no-serif .welcome-title {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
         }
         h1, h2, h3, #modal-news-title { line-height: 1.18; }
         .modal-section { display: none; }
@@ -2332,14 +2544,22 @@
                             <span class="slider"></span>
                         </label>
                     </div>
-                    <div class="toggle-row">
+                    <div class="toggle-row" style="margin-bottom: 10px;">
                         <span style="font-weight: 600; font-size: 0.9rem;">Haptická odezva (Vibrace)</span>
                         <label class="switch">
                             <input type="checkbox" id="settings-haptics-toggle" onchange="toggleSetting('haptics', this)" checked>
                             <span class="slider"></span>
                         </label>
                     </div>
+                    <div class="toggle-row">
+                        <span style="font-weight: 600; font-size: 0.9rem;">Patkové písmo (Karma / Serif)</span>
+                        <label class="switch">
+                            <input type="checkbox" id="serif-font-toggle" onchange="toggleSerifFont(this)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
                 </div>
+
 
                 <!-- 3. SAMOSTATNÁ KARTA: Denní řada (Streak) -->
                 <div class="card glass streak-card">
@@ -2453,6 +2673,7 @@
     <!-- Hlavní spodní dock (Audio – Aktuality – Kalendář – Nastavení) -->
     <div class="nav-dock-wrapper" id="main-nav-dock-wrapper">
         <div class="nav-dock">
+            <div class="nav-pill-indicator" id="nav-pill-indicator"></div>
             <button class="nav-item" id="nav-btn-audio" onclick="switchTab('audio', event)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
                 <span>Audio</span>
@@ -3479,9 +3700,10 @@
                 hiddenBox.__toggle = toggle;
             }
 
-            [...filtered, ...hiddenSongs].forEach(song => {
+            [...filtered, ...hiddenSongs].forEach((song, index) => {
                 const card = document.createElement('div');
                 card.className = 'card glass song-card';
+                card.style.animationDelay = `${index * 0.04}s`;
                 if (song.hidden) card.style.opacity = '0.5';
                 const currentLevel = masteryMap[song.id] || 0;
 
@@ -4171,6 +4393,7 @@
             filteredNews.forEach((item, index) => {
                 const card = document.createElement('div');
                 card.className = 'card glass clickable';
+                card.style.animationDelay = `${index * 0.05}s`;
                 
                 let actionsHTML = '';
                 if (isTeacher) {
@@ -4207,6 +4430,8 @@
 
                 card.onclick = (e) => {
                     if (e.target.closest('.card-actions-absolute')) return;
+                    const rect = card.getBoundingClientRect();
+                    window.lastClickedNewsCardRect = rect;
                     openNewsModalFromObj(item);
                 };
 
@@ -4347,22 +4572,75 @@
                 grid.appendChild(cell);
             }
 
+            let excusedDatesMap = {};
+            if (typeof lastExcuseDocs !== 'undefined' && lastExcuseDocs && lastExcuseDocs.length) {
+                lastExcuseDocs.forEach(doc => {
+                    const data = doc.data();
+                    (data.messages || []).forEach(msg => {
+                        if (msg.sender === 'teacher') return;
+                        const ex = parseExcuse(msg.text);
+                        if (ex && ex.date) {
+                            const dKey = `${ex.date.getFullYear()}-${ex.date.getMonth()}-${ex.date.getDate()}`;
+                            excusedDatesMap[dKey] = true;
+                        }
+                    });
+                });
+            } else {
+                const cachedExcuses = localStorage.getItem('sbor_cache_excused_dates');
+                if (cachedExcuses) {
+                    try { JSON.parse(cachedExcuses).forEach(k => excusedDatesMap[k] = true); } catch(e){}
+                }
+            }
+
             for (let day = 1; day <= totalDays; day++) {
                 const cell = document.createElement('div');
                 cell.className = 'calendar-day';
                 cell.innerText = day;
+
+                const currDateObj = new Date(year, month, day);
+                const dKey = `${year}-${month}-${day}`;
 
                 // Zvýraznění dneška šedým designem
                 if (isCurrentRealMonth && day === todayDateNum) {
                     cell.classList.add('today-highlight');
                 }
 
+                // Omluvenka v hlavním kalendáři (červená / čárkovaně přeškrtnutá, pokud je i akce)
+                if (excusedDatesMap[dKey]) {
+                    cell.classList.add('excused-day');
+                    cell.onclick = (e) => {
+                        e.stopPropagation();
+                        triggerHaptic('medium');
+                        // Vyhledání podrobností omluvenky pro tento den
+                        let detailsText = '';
+                        if (typeof lastExcuseDocs !== 'undefined' && lastExcuseDocs && lastExcuseDocs.length) {
+                            lastExcuseDocs.forEach(doc => {
+                                (doc.data().messages || []).forEach(msg => {
+                                    if (msg.sender === 'teacher') return;
+                                    const ex = parseExcuse(msg.text);
+                                    if (ex && ex.date) {
+                                        const k = `${ex.date.getFullYear()}-${ex.date.getMonth()}-${ex.date.getDate()}`;
+                                        if (k === dKey) {
+                                            detailsText += `• ${ex.name}: ${ex.reason}${ex.note ? ' (' + ex.note + ')' : ''}\n`;
+                                        }
+                                    }
+                                });
+                            });
+                        }
+                        const alertMsg = detailsText.trim() ? `Na tento den jsi byl omluven:\n${detailsText}` : `Na tento den máš nahlášenou omluvenku.`;
+                        showAppAlert(alertMsg, 'Omluvenka v kalendáři');
+                    };
+                }
+
                 if (eventDatesMap[day]) {
                     cell.classList.add('has-event');
-                    cell.onclick = () => {
-                        const ev = eventDatesMap[day][0];
-                        openNewsModalFromObj(ev);
-                    };
+                    // Pokud den nemá omluvenku, kliknutí otevírá aktualitu
+                    if (!excusedDatesMap[dKey]) {
+                        cell.onclick = () => {
+                            const ev = eventDatesMap[day][0];
+                            openNewsModalFromObj(ev);
+                        };
+                    }
                 }
 
                 grid.appendChild(cell);
@@ -4620,6 +4898,15 @@
             if (toggle) toggle.checked = isTeacherMode;
         }
 
+            const noSerifSetting = localStorage.getItem('sbor_no_serif_enabled') === 'true';
+            const serifToggle = document.getElementById('serif-font-toggle');
+            if (serifToggle) serifToggle.checked = !noSerifSetting; // Výchozí zapnuto (patkové)
+            if (noSerifSetting) {
+                document.body.classList.add('no-serif');
+            } else {
+                document.body.classList.remove('no-serif');
+            }
+
         function initSettingsToggles() {
             const notifSetting = localStorage.getItem('sbor_notif_enabled') !== 'false';
             const calSetting = localStorage.getItem('sbor_cal_enabled') !== 'false';
@@ -4650,6 +4937,17 @@
                 updatePracticeVisibility(checkbox.checked);
             } else if (type === 'haptics') {
                 localStorage.setItem('sbor_haptics_enabled', checkbox.checked ? 'true' : 'false');
+            }
+        }
+
+        function toggleSerifFont(checkbox) {
+            triggerHaptic('light');
+            if (!checkbox.checked) {
+                document.body.classList.add('no-serif');
+                localStorage.setItem('sbor_no_serif_enabled', 'true');
+            } else {
+                document.body.classList.remove('no-serif');
+                localStorage.setItem('sbor_no_serif_enabled', 'false');
             }
         }
 
@@ -4835,12 +5133,42 @@
                 grid.appendChild(cell);
             }
 
+            // Zjištění datumů z aktualit pro výběrový kalendář (pokud target === 'excuse')
+            let newsDatesMap = {};
+            if (datePickerTarget === 'excuse' && typeof globalNewsList !== 'undefined') {
+                globalNewsList.forEach(item => {
+                    const range = parseCzechDateRange(item.eventDate);
+                    if (!range) return;
+                    for (let d = new Date(range.start); d <= range.end; d.setDate(d.getDate() + 1)) {
+                        newsDatesMap[`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`] = true;
+                    }
+                });
+            }
+
+            const todayZero = new Date(); todayZero.setHours(0, 0, 0, 0);
+
             for (let day = 1; day <= totalDays; day++) {
                 const cell = document.createElement('div');
                 cell.className = 'calendar-day';
                 cell.innerText = day;
                 const t = new Date();
+                const currDate = new Date(year, month, day);
+                currDate.setHours(0, 0, 0, 0);
+                const dayOfWeek = currDate.getDay(); // 1 = pondělí, 4 = čtvrtek
+                const dKey = `${year}-${month}-${day}`;
+
                 if (day === t.getDate() && month === t.getMonth() && year === t.getFullYear()) cell.classList.add('today-highlight');
+                
+                if (datePickerTarget === 'excuse') {
+                    const isMonOrThu = (dayOfWeek === 1 || dayOfWeek === 4);
+                    const isNewsDate = newsDatesMap[dKey];
+
+                    // Vybírací kalendárek pro omluvenky: POUZE čtvrtky, pondělky a zjištěná data z aktualit budou zvýrazněná bordo barvou
+                    if (isMonOrThu || isNewsDate) {
+                        cell.classList.add('picker-monday-thursday');
+                    }
+                }
+
                 if (datePickerTarget === 'excuse' && excuseDate && day === excuseDate.getDate() && month === excuseDate.getMonth() && year === excuseDate.getFullYear()) {
                     cell.style.background = 'var(--primary)'; cell.style.color = '#fff';
                 }
@@ -5190,8 +5518,31 @@ function openInsertSongLinkModal() {
             document.getElementById('tab-' + tabId).classList.add('active');
             if (event && event.currentTarget) {
                 event.currentTarget.classList.add('active');
+            updateNavIndicator();
+
             }
         }
+
+        function updateNavIndicator() {
+            const dock = document.querySelector('.nav-dock');
+            const indicator = document.getElementById('nav-pill-indicator');
+            if (!dock || !indicator) return;
+            const activeBtn = dock.querySelector('.nav-item.active');
+            if (activeBtn) {
+                const dockRect = dock.getBoundingClientRect();
+                const btnRect = activeBtn.getBoundingClientRect();
+                const left = btnRect.left - dockRect.left;
+                const width = btnRect.width;
+                indicator.style.transform = `translateX(${left}px)`;
+                indicator.style.width = width + 'px';
+                indicator.style.opacity = '1';
+            } else {
+                indicator.style.opacity = '0';
+            }
+        }
+        window.addEventListener('load', () => setTimeout(updateNavIndicator, 100));
+        window.addEventListener('resize', updateNavIndicator);
+
 
         function switchModalSection(sectionId, event) {
             triggerHaptic('light');
@@ -5478,7 +5829,9 @@ function openInsertSongLinkModal() {
             setAudioPlaybackRate(1.0);
             document.getElementById('speed-popover-panel').classList.remove('open');
 
-            document.getElementById('modal-song-title').innerText = song.title;
+            const titleEl = document.getElementById('modal-song-title');
+            const words = song.title.split(' ');
+            titleEl.innerHTML = words.map((w, idx) => `<span class="kinetic-word" style="animation-delay: ${0.1 + idx * 0.06}s">${w}</span>`).join(' ');
             document.getElementById('modal-download-btn').href = song.pdf || '#';
             document.getElementById('modal-open-btn').href = song.pdf || '#';
 
@@ -6208,6 +6561,53 @@ function openInsertSongLinkModal() {
             showNewsQuestions(item.id || null);
 
             document.getElementById('news-modal').classList.add('active');
+            
+            // Animace vysouvání rámečku + přelétnutí nadpisu přímo z karty do modálního okna
+            if (window.lastClickedNewsCardRect) {
+                const modalEl = document.getElementById('news-modal').querySelector('.modal-card');
+                const titleEl = document.getElementById('modal-news-title');
+                
+                if (modalEl) {
+                    const cardRect = window.lastClickedNewsCardRect;
+                    const modalRect = modalEl.getBoundingClientRect();
+                    
+                    const deltaX = cardRect.left - modalRect.left;
+                    const deltaY = cardRect.top - modalRect.top;
+                    const scaleX = cardRect.width / modalRect.width;
+                    const scaleY = cardRect.height / modalRect.height;
+                    
+                    modalEl.style.transition = 'none';
+                    modalEl.style.transformOrigin = 'top left';
+                    modalEl.style.transform = `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})`;
+                    modalEl.style.opacity = '0';
+                    
+                    if (titleEl) {
+                        const titleRect = titleEl.getBoundingClientRect();
+                        const startX = cardRect.left - titleRect.left + 20;
+                        const startY = cardRect.top - titleRect.top + 32;
+                        
+                        titleEl.style.transition = 'none';
+                        titleEl.style.transform = `translate(${startX}px, ${startY}px) scale(0.95)`;
+                        titleEl.style.opacity = '0';
+                    }
+                    
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            modalEl.style.transition = 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease';
+                            modalEl.style.transform = 'translate(0, 0) scale(1, 1)';
+                            modalEl.style.opacity = '1';
+                            
+                            if (titleEl) {
+                                titleEl.style.transition = 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease';
+                                titleEl.style.transform = 'translate(0, 0) scale(1)';
+                                titleEl.style.opacity = '1';
+                            }
+                        });
+                    });
+                }
+                window.lastClickedNewsCardRect = null;
+            }
+
         }
 
         function exportCurrentNewsToCalendar() {
@@ -6399,6 +6799,18 @@ async function sendExcuse() {
         const ok = await sendAnonymousMessage(text);
         if (!ok) return;
         localStorage.setItem('sbor_user_name', name);
+
+        // Uložení omluvenky do lokální cache kalendáře ihned po odeslání
+        try {
+            const cached = JSON.parse(localStorage.getItem('sbor_cache_excused_dates') || '[]');
+            const dKey = `${excuseDate.getFullYear()}-${excuseDate.getMonth()}-${excuseDate.getDate()}`;
+            if (!cached.includes(dKey)) {
+                cached.push(dKey);
+                localStorage.setItem('sbor_cache_excused_dates', JSON.stringify(cached));
+            }
+        } catch(e) {}
+        if (typeof renderCalendar === 'function') renderCalendar();
+
         showAppAlert('Omluvenka je odeslaná. Když sbormistr odpoví, rozsvítí se ti u Vzkazů červená tečka.', 'Odesláno');
         openStudentChat(excuseRecipient);
     } catch (err) {
@@ -6569,6 +6981,21 @@ function eventNameForDate(d) {
 
 function renderExcuseOverview(docs) {
     if (docs) lastExcuseDocs = docs;
+    if (lastExcuseDocs && lastExcuseDocs.length) {
+        const excuseKeys = [];
+        lastExcuseDocs.forEach(doc => {
+            const data = doc.data();
+            (data.messages || []).forEach(msg => {
+                if (msg.sender === 'teacher') return;
+                const ex = parseExcuse(msg.text);
+                if (ex && ex.date) {
+                    excuseKeys.push(`${ex.date.getFullYear()}-${ex.date.getMonth()}-${ex.date.getDate()}`);
+                }
+            });
+        });
+        localStorage.setItem('sbor_cache_excused_dates', JSON.stringify(excuseKeys));
+        if (typeof renderCalendar === 'function') renderCalendar();
+    }
     const box = document.getElementById('excuse-overview-container');
     if (!box) return;
     const items = [];
@@ -6883,14 +7310,14 @@ function listenToChatMessages(chatId) {
             desc: "Verze 4.8.3 (24. 12. 2026)\n- u písničky se konečně počítá, kolikrát si ji zpěváci pustili (anonymně)\n- jeden telefon se u jedné písničky započítá nejvýš jednou za půl hodiny"
         },        {
             version: "v4.8.4",
-            type: "current",
+            type: "past",
             title: "Hláška o nové verzi",
             desc: "Verze 4.8.4 (24. 12. 2026)\n- když vyjde nová verze, nahoře vyskočí hláška s tlačítkem Aktualizovat\n- appka novou verzi hledá i když se k ní vrátíš z pozadí"
         },        {
-            version: "v4.9.0",
-            type: "future",
-            title: "Klavírek",
-            desc: "Budoucí verze\n- úprava rozložení kláves na cvičném klavírku\n- pokus o obejití tichého režimu na iOS při přehrávání tónů na klavírku"
+            version: "v4.8.5",
+            type: "current",
+            title: "Omluvenky a výběr termínů",
+            desc: "Verze 4.8.5 (24. 12. 2026)\n- v hlavním kalendáři se omluvenky zobrazují červeně (pokud je na den i akce, políčko je čárkovaně červeně přeškrtnuté)\n- ve vybíracím kalendáři pro omluvenky jsou zvýrazněné pouze pondělky, čtvrtky a dny z aktualit\n- okamžité zobrazení omluvenky v kalendáři hned po odeslání"
         }
     ];
 
@@ -6902,6 +7329,9 @@ function listenToChatMessages(chatId) {
         VERSION_TIMELINE_DATA.forEach(v => {
             const node = document.createElement('div');
             node.className = `version-node ${v.type}`;
+            if (v.type === 'current') {
+                node.id = 'current-version-node';
+            }
             node.innerHTML = `
                 <div class="version-dot"></div>
                 <div style="font-size: 0.9rem; font-weight: 800; color: var(--text-main); margin: 2px 0;">${v.version}</div>
@@ -6915,8 +7345,15 @@ function listenToChatMessages(chatId) {
             container.appendChild(node);
         });
 
-        // Po vykreslení automaticky posuneme osu co nejvíce doprava na aktuální/budoucí verzi
-        container.scrollLeft = container.scrollWidth;
+        // Po vykreslení automaticky posuneme osu přímo na aktuální (zelenou) verzi
+        setTimeout(() => {
+            const currNode = document.getElementById('current-version-node');
+            if (currNode) {
+                container.scrollLeft = currNode.offsetLeft - container.offsetWidth / 2 + currNode.offsetWidth / 2;
+            } else {
+                container.scrollLeft = container.scrollWidth;
+            }
+        }, 50);
     }
     function getDefaultDockTabs() {
         return ['audio', 'aktuality', 'kalendar', 'nastaveni'];
@@ -7031,6 +7468,12 @@ function listenToChatMessages(chatId) {
             if (!isEditingDock && tabId !== 'vzkazy') btn.addEventListener('click', () => document.querySelectorAll('.nav-dock .nav-item').forEach(b => b.classList.toggle('active', b === btn)));
             else if (!locked) attachDragEvents(btn, tabId);
             else btn.style.opacity = '0.5';
+        const indicator = document.createElement('div');
+        indicator.className = 'nav-pill-indicator';
+        indicator.id = 'nav-pill-indicator';
+        dock.appendChild(indicator);
+        updateNavIndicator();
+
             dock.appendChild(btn);
         });
         renderFloatSlot();
