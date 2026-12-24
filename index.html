@@ -2692,8 +2692,8 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                 </button>
                 <!-- Tlačítko pro sdílení -->
-                <button class="btn-news-action" onclick="shareCurrentNews()" title="Sdílet aktualitu">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <button class="btn-news-action" onclick="shareCurrentNews()" title="Sdílet" aria-label="Sdílet">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="8 7 12 3 16 7"/><path d="M8 11H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/></svg>
                 </button>
             </div>
             <h3 id="modal-news-title" style="font-size: 1.3rem; margin-bottom: 14px; padding-right: 110px;">Titulek</h3>
@@ -5099,24 +5099,23 @@ function openInsertSongLinkModal() {
         // === SDÍLENÍ AKTUALITY (BEZ HTML TAGŮ) ===
         function shareCurrentNews() {
             triggerHaptic('medium');
-            const title = document.getElementById('modal-news-title').innerText;
-            const htmlContent = document.getElementById('modal-news-text').innerHTML;
-            
-            // Očištění HTML tagů
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = htmlContent;
-            const cleanText = tempDiv.textContent || tempDiv.innerText || '';
-
-            const shareData = {
-                title: title,
-                text: `${title}\n\n${cleanText}`
-            };
-
+            const item = currentOpenedNewsItem || {};
+            const title = item.title || document.getElementById('modal-news-title').innerText;
+            const lines = [title];
+            if (item.eventDate) {
+                const range = parseCzechDateRange(item.eventDate);
+                const sameDay = range && range.start.getTime() === range.end.getTime();
+                lines.push('Kdy: ' + (sameDay ? formatExcuseDate(range.start) : item.eventDate));
+            }
+            const place = String(item.mapLink || '').trim();
+            if (place && !/^https?:\/\//i.test(place)) lines.push('Kde: ' + place);
+            if (item.shortDesc) lines.push(item.shortDesc);
+            const text = lines.join('\n') + '\n\nVíc v aplikaci Žďáráček: ' + APP_URL;
             if (navigator.share) {
-                navigator.share(shareData).catch(() => {});
-            } else {
-                navigator.clipboard.writeText(`${title}\n\n${cleanText}`).then(() => {
-                    showAppAlert('Aktualita byla zkopírována do schránky (bez HTML značek).', 'Sdílení');
+                navigator.share({ title, text }).catch(() => {});
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showAppAlert('Krátká informace o akci je zkopírovaná. Vlož ji, kam potřebuješ.', 'Sdílení');
                 });
             }
         }
@@ -6737,11 +6736,16 @@ function listenToChatMessages(chatId) {
             desc: "Verze 4.7.1 (24. 12. 2026)\n- ve výchozí spodní liště jsou Aktuality úplně vlevo, za nimi Audio\n- kdo si lištu upravil, má ji dál po svém"
         },        {
             version: "v4.8.0",
-            type: "current",
+            type: "past",
             title: "Přidání do kalendáře",
             desc: "Verze 4.8.0 (24. 12. 2026)\n- ikonka kalendáře u akce nabídne Kalendář Google nebo kalendář v telefonu\n- v kalendáři je i místo akce a odkaz na aplikaci\n- soubor s akcí má normální název s diakritikou"
         },
         {
+            version: "v4.8.1",
+            type: "current",
+            title: "Sdílení akce",
+            desc: "Verze 4.8.1 (24. 12. 2026)\n- sdílení má známou ikonku se šipkou\n- sdílí se jen to hlavní: název, kdy, kde, krátký popis a odkaz na aplikaci"
+        },        {
             version: "v4.9.0",
             type: "future",
             title: "Klavírek",
