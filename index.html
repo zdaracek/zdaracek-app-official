@@ -1033,12 +1033,14 @@
             justify-content: center;
             opacity: 0;
             transition: opacity 0.3s ease;
+            pointer-events: none;
         }
 
         .modal-overlay.active {
             display: flex;
             opacity: 1;
             animation: fadeInOverlay 0.3s ease forwards;
+            pointer-events: auto;
         }
 
         .modal-overlay.center-dialog {
@@ -5485,6 +5487,18 @@ function openInsertSongLinkModal() {
             triggerHaptic('light');
             showNewsQuestions(null);
             document.getElementById('news-modal').classList.remove('active');
+            const modalEl = document.getElementById('news-modal').querySelector('.modal-card');
+            if (modalEl) {
+                modalEl.style.transition = '';
+                modalEl.style.transform = '';
+                modalEl.style.opacity = '';
+            }
+            const titleEl = document.getElementById('modal-news-title');
+            if (titleEl) {
+                titleEl.style.transition = '';
+                titleEl.style.transform = '';
+                titleEl.style.opacity = '';
+            }
         }
 
         // === SDÍLENÍ AKTUALITY (BEZ HTML TAGŮ) ===
@@ -6561,53 +6575,6 @@ function openInsertSongLinkModal() {
             showNewsQuestions(item.id || null);
 
             document.getElementById('news-modal').classList.add('active');
-            
-            // Animace vysouvání rámečku + přelétnutí nadpisu přímo z karty do modálního okna
-            if (window.lastClickedNewsCardRect) {
-                const modalEl = document.getElementById('news-modal').querySelector('.modal-card');
-                const titleEl = document.getElementById('modal-news-title');
-                
-                if (modalEl) {
-                    const cardRect = window.lastClickedNewsCardRect;
-                    const modalRect = modalEl.getBoundingClientRect();
-                    
-                    const deltaX = cardRect.left - modalRect.left;
-                    const deltaY = cardRect.top - modalRect.top;
-                    const scaleX = cardRect.width / modalRect.width;
-                    const scaleY = cardRect.height / modalRect.height;
-                    
-                    modalEl.style.transition = 'none';
-                    modalEl.style.transformOrigin = 'top left';
-                    modalEl.style.transform = `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})`;
-                    modalEl.style.opacity = '0';
-                    
-                    if (titleEl) {
-                        const titleRect = titleEl.getBoundingClientRect();
-                        const startX = cardRect.left - titleRect.left + 20;
-                        const startY = cardRect.top - titleRect.top + 32;
-                        
-                        titleEl.style.transition = 'none';
-                        titleEl.style.transform = `translate(${startX}px, ${startY}px) scale(0.95)`;
-                        titleEl.style.opacity = '0';
-                    }
-                    
-                    requestAnimationFrame(() => {
-                        requestAnimationFrame(() => {
-                            modalEl.style.transition = 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease';
-                            modalEl.style.transform = 'translate(0, 0) scale(1, 1)';
-                            modalEl.style.opacity = '1';
-                            
-                            if (titleEl) {
-                                titleEl.style.transition = 'transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease';
-                                titleEl.style.transform = 'translate(0, 0) scale(1)';
-                                titleEl.style.opacity = '1';
-                            }
-                        });
-                    });
-                }
-                window.lastClickedNewsCardRect = null;
-            }
-
         }
 
         function exportCurrentNewsToCalendar() {
@@ -7244,7 +7211,7 @@ function listenToChatMessages(chatId) {
             version: "v4.2.1",
             type: "past",
             title: "Opravy",
-            desc: "Verze 4.2.1 (21. 12. 2026)\n- denní řada už neodškrtává dny bez poslechu\n- skryté písničky ve sbalené sekci\n- v kalendáři se křížek nepřekrývá se šipkou\n- výběry fungují i v tmavém režimu"
+            desc: "Verze 4.2.2 (27. 12. 2026)\n- opraveno zamykání a proklikávání křížku u detailu aktuality\n- vyřešeno zasekávání animací modálního okna"
         },
         {
             version: "v4.3.0",
