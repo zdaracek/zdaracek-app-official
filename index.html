@@ -256,6 +256,11 @@
             z-index: 5;
         }
 
+        /* Štítek s datem nesmí zajet pod tlačítka pro úpravy (až 4 tlačítka) */
+        .card-actions-absolute ~ .date {
+            max-width: calc(100% - 140px);
+        }
+
         .btn-news-action {
             background: rgba(107, 29, 47, 0.14);
             color: var(--primary);
@@ -1094,6 +1099,13 @@
                 transform: scale(1.02) translateY(-4px) skewX(-0.5deg);
                 opacity: 1;
                 border-radius: 32px;
+            }
+            100% {
+                transform: scale(1) translateY(0) skewX(0);
+                opacity: 1;
+                border-radius: 36px;
+            }
+        }
 
         /* Rapid Card Stack & Kinetic Typography Staggered Animation */
         @keyframes rapidCardStack {
@@ -1102,7 +1114,6 @@
                 transform: translateY(30px) scale(0.94);
             }
             100% {
-                opacity: 1;
                 transform: translateY(0) scale(1);
             }
         }
@@ -1143,14 +1154,6 @@
             display: inline-block;
             opacity: 0;
             animation: kineticWordReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-            }
-            100% {
-                transform: scale(1) translateY(0) skewX(0);
-                opacity: 1;
-                border-radius: 36px;
-            }
         }
 
         #song-modal.active .modal-card {
@@ -7211,7 +7214,7 @@ function listenToChatMessages(chatId) {
             version: "v4.2.1",
             type: "past",
             title: "Opravy",
-            desc: "Verze 4.2.2 (27. 12. 2026)\n- opraveno zamykání a proklikávání křížku u detailu aktuality\n- vyřešeno zasekávání animací modálního okna"
+            desc: "Verze 4.2.1 (21. 12. 2026)\n- denní řada už neodškrtává dny bez poslechu\n- skryté písničky ve sbalené sekci\n- v kalendáři se křížek nepřekrývá se šipkou\n- výběry fungují i v tmavém režimu"
         },
         {
             version: "v4.3.0",
@@ -7282,9 +7285,15 @@ function listenToChatMessages(chatId) {
             desc: "Verze 4.8.4 (24. 12. 2026)\n- když vyjde nová verze, nahoře vyskočí hláška s tlačítkem Aktualizovat\n- appka novou verzi hledá i když se k ní vrátíš z pozadí"
         },        {
             version: "v4.8.5",
-            type: "current",
+            type: "past",
             title: "Omluvenky a výběr termínů",
             desc: "Verze 4.8.5 (24. 12. 2026)\n- v hlavním kalendáři se omluvenky zobrazují červeně (pokud je na den i akce, políčko je čárkovaně červeně přeškrtnuté)\n- ve vybíracím kalendáři pro omluvenky jsou zvýrazněné pouze pondělky, čtvrtky a dny z aktualit\n- okamžité zobrazení omluvenky v kalendáři hned po odeslání"
+        },
+        {
+            version: "v4.8.6",
+            type: "current",
+            title: "Opravy",
+            desc: "Verze 4.8.6 (28. 12. 2026)\n- detail aktuality jde zase spolehlivě zavřít křížkem (opravil Míša)\n- opravené animace karet a názvů písniček\n- datum u aktuality se nepřekrývá s tlačítky pro úpravy"
         }
     ];
 
