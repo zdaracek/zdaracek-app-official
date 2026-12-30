@@ -1878,7 +1878,7 @@
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: var(--modal-bg); z-index: 990;
             display: none; flex-direction: column; align-items: center; justify-content: center;
-            padding: 20px 20px 120px 20px;
+            padding: 20px 20px 120px 20px; overflow-y: auto;
         }
         #dock-live-edit-backdrop.active { display: flex; }
         #dock-inactive-pool {
@@ -1886,7 +1886,22 @@
             min-height: 90px; min-width: 260px; padding: 20px; border-radius: 28px;
             border: 2px dashed var(--card-border); background: var(--input-bg); margin: 20px 0;
         }
-        .nav-dock.editing-mode .nav-item { border: 1.5px dashed var(--primary); cursor: grab; user-select: none; touch-action: none; }
+        #sidebar-edit-preview-list {
+            display: flex; flex-direction: column; gap: 10px;
+            min-height: 120px; width: 100%; max-width: 340px; padding: 16px; border-radius: 24px;
+            border: 2px dashed var(--primary); background: var(--input-bg); margin: 15px 0;
+            box-sizing: border-box;
+        }
+        .sidebar-edit-item {
+            display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px;
+            border-radius: 14px; background: var(--card-bg); color: var(--text-main);
+            border: 1.5px dashed var(--primary); cursor: grab; user-select: none; touch-action: none;
+            box-sizing: border-box; font-size: 1rem; font-weight: 500;
+        }
+        .sidebar-edit-item.locked {
+            cursor: default; opacity: 0.85; border-style: solid; border-color: var(--card-border);
+        }
+        .sidebar-edit-item svg { width: 22px; height: 22px; flex-shrink: 0; }
         .dock-pool-item {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             padding: 12px 16px; border-radius: 24px; background: var(--card-bg);
@@ -1895,6 +1910,11 @@
         }
         .dock-pool-item svg { width: 22px; height: 22px; }
         .dock-pool-item span { font-size: 0.68rem; font-weight: 700; }
+        .dock-pool-item.sidebar-pool-row {
+            flex-direction: row; justify-content: flex-start; gap: 14px; width: 100%; max-width: 340px;
+            border-style: dashed; border-color: var(--text-muted); font-size: 1rem; font-weight: 500; box-sizing: border-box;
+        }
+        .dock-pool-item.sidebar-pool-row span { font-size: 1rem; font-weight: 500; }
         .dragging-ghost { position: fixed !important; z-index: 5000 !important; pointer-events: none !important; transform: scale(1.12); box-shadow: 0 15px 35px rgba(0,0,0,0.25) !important; opacity: 0.95; }
         /* Styl pro kartu Denní řada */
         .streak-card {
@@ -2289,6 +2309,136 @@
             transform: rotate(45deg) scale(1.3) !important;
             box-shadow: 0 6px 18px rgba(107, 29, 47, 0.7), 0 0 15px rgba(255, 133, 166, 1) !important;
         }
+        /* === BOČNÍ MENU (SIDEBAR) === */
+        body.nav-sidebar #main-nav-dock-wrapper,
+        body.nav-sidebar .nav-dock-wrapper,
+        body.nav-sidebar #float-slot-btn {
+        display: none !important;
+        }
+
+        /* Kulaté tlačítko v levém horním rohu */
+        #side-menu-toggle {
+        display: none;
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        background: var(--card-bg, rgba(255, 255, 255, 0.85));
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+        z-index: 10001;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        body.nav-sidebar #side-menu-toggle {
+        display: flex;
+        }
+
+        #side-menu-toggle:active {
+        transform: scale(0.92);
+        }
+
+        /* Animace 3 čárek na křížek */
+        #side-menu-toggle svg line {
+        stroke: var(--text-color, #222);
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+        transform-origin: center;
+        }
+
+        #side-menu-toggle.open svg line:nth-child(1) {
+        transform: translateY(6px) rotate(45deg);
+        }
+        #side-menu-toggle.open svg line:nth-child(2) {
+        opacity: 0;
+        }
+        #side-menu-toggle.open svg line:nth-child(3) {
+        transform: translateY(-6px) rotate(-45deg);
+        }
+
+        /* Ztmavené pozadí za menu */
+        #side-menu-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(3px);
+        z-index: 9999;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+        }
+
+        #side-menu-overlay.open {
+        opacity: 1;
+        pointer-events: auto;
+        }
+
+        /* Vysouvací boční panel */
+        #side-menu-drawer {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 260px;
+        max-width: 80vw;
+        background: var(--bg-color, #ffffff);
+        color: var(--text-color, #222222);
+        z-index: 10000;
+        padding: 76px 16px 24px 16px;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+        transform: translateX(-105%);
+        transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        }
+
+        #side-menu-drawer.open {
+        transform: translateX(0);
+        }
+
+        /* Položky v bočním menu */
+        .side-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 16px;
+        font-weight: 500;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        .side-menu-item:hover {
+        background: rgba(128, 128, 128, 0.12);
+        }
+
+        .side-menu-item.active {
+        background: rgba(139, 30, 63, 0.15);
+        color: #8b1e3f;
+        font-weight: 700;
+        }
+
+        .side-menu-item svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        }
+
 
     </style>
 </head>
@@ -2525,7 +2675,7 @@
                 <!-- 2. Upozornění a přepínače -->
                 <div class="card glass">
                     <h3 style="padding-right:0;">Upozornění a karty</h3>
-                    <button class="voice-btn" style="width:100%; background: var(--primary); color: white; margin-bottom: 10px;" onclick="startLiveDockEditing()">Upravit spodní lištu (Dock)</button>
+                    <button id="edit-dock-btn" class="voice-btn" style="width:100%; background: var(--primary); color: white; margin-bottom: 10px;" onclick="startLiveDockEditing()">Upravit spodní lištu (Dock)</button>
                     <div class="toggle-row" style="margin-bottom: 10px;">
                         <span style="font-weight: 600; font-size: 0.9rem;">Upozornění nových aktualit</span>
                         <label class="switch">
@@ -2648,11 +2798,20 @@
                 <div class="card glass">
                     <h3 style="padding-right:0;">Vzhled aplikace</h3>
                     <p style="margin-bottom: 10px;">Vyber motiv:</p>
+
+
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
                         <button class="theme-btn" id="theme-light" onclick="setTheme('light')">Světlý</button>
                         <button class="theme-btn" id="theme-dark" onclick="setTheme('dark')">Tmavý</button>
                         <button class="theme-btn" id="theme-system" onclick="setTheme('system')">Systém</button>
                     </div>
+<div style="margin-top: 16px;">
+  <div style="margin-bottom: 8px; font-weight: 500;">Styl navigace:</div>
+  <div style="display: flex; gap: 8px;">
+    <button type="button" class="theme-btn nav-style-btn active" data-nav="dock" onclick="setNavStyle('dock')">Spodní lišta</button>
+    <button type="button" class="theme-btn nav-style-btn" data-nav="sidebar" onclick="setNavStyle('sidebar')">Menu na boku</button>
+  </div>
+</div>
                 </div>
 
             </div>
@@ -2672,11 +2831,12 @@
         <button class="tool-btn" style="padding: 6px 12px;" onclick="stopAudio()">Zastavit</button>
     </div>
     <div id="dock-live-edit-backdrop">
-        <h3 style="color: var(--primary); font-size: 1.25rem; margin-bottom: 6px;">Úprava spodní lišty</h3>
-        <p style="color: var(--text-muted); font-size: 0.88rem; text-align: center; max-width: 320px;">
+        <h3 id="dock-edit-title" style="color: var(--primary); font-size: 1.25rem; margin-bottom: 6px;">Úprava spodní lišty</h3>
+        <p id="dock-edit-desc" style="color: var(--text-muted); font-size: 0.88rem; text-align: center; max-width: 320px;">
             Chytni ikonku a přetáhni ji do lišty dole nebo do kroužku vpravo, případně ji vytáhni sem nahoru. Prázdný kroužek se po uložení schová.
         </p>
         <div id="dock-inactive-pool"></div>
+        <div id="sidebar-edit-preview-list" style="display: none;"></div>
         <button class="btn-submit" style="max-width: 240px;" onclick="stopLiveDockEditing()">Hotovo</button>
     </div>
 
@@ -7489,10 +7649,125 @@ function listenToChatMessages(chatId) {
     function startLiveDockEditing() {
         triggerHaptic('medium');
         isEditingDock = true;
-        document.getElementById('dock-live-edit-backdrop').classList.add('active');
-        document.querySelector('.nav-dock').classList.add('editing-mode');
-        renderRealDock();
-        renderInactivePool();
+        const currentStyle = localStorage.getItem('navStyle') || 'dock';
+        const backdrop = document.getElementById('dock-live-edit-backdrop');
+        backdrop.classList.add('active');
+        
+        const titleEl = document.getElementById('dock-edit-title');
+        const descEl = document.getElementById('dock-edit-desc');
+        const poolEl = document.getElementById('dock-inactive-pool');
+        const sidebarListEl = document.getElementById('sidebar-edit-preview-list');
+
+        if (currentStyle === 'sidebar') {
+            if (titleEl) titleEl.textContent = 'Úprava bočního menu';
+            if (descEl) descEl.textContent = 'Chytni řádek a přetáhni ho do horního pole pro odebrání z menu, nebo zpět do seznamu pro přidání a změnu pořadí.';
+            if (poolEl) poolEl.style.display = 'flex';
+            if (sidebarListEl) sidebarListEl.style.display = 'flex';
+            document.querySelector('.nav-dock').classList.remove('editing-mode');
+            renderRealDock();
+            renderSidebarInactivePool();
+            renderSidebarEditPreviewList();
+        } else {
+            if (titleEl) titleEl.textContent = 'Úprava spodní lišty';
+            if (descEl) descEl.textContent = 'Chytni ikonku a přetáhni ji do lišty dole nebo do kroužku vpravo, případně ji vytáhni sem nahoru. Prázdný kroužek se po uložení schová.';
+            if (poolEl) poolEl.style.display = 'flex';
+            if (sidebarListEl) sidebarListEl.style.display = 'none';
+            document.querySelector('.nav-dock').classList.add('editing-mode');
+            renderRealDock();
+            renderInactivePool();
+        }
+    }
+    function renderSidebarInactivePool() {
+        const pool = document.getElementById('dock-inactive-pool');
+        pool.innerHTML = '';
+        const inactiveIds = Object.keys(DOCK_ITEMS_CONFIG).filter(id => !activeDockOrder.includes(id) && id !== floatSlotId);
+        if (inactiveIds.length === 0) {
+            pool.innerHTML = '<span style="color:var(--text-muted); font-size:0.82rem; align-self:center;">Všechny záložky jsou v menu</span>';
+            return;
+        }
+        inactiveIds.forEach(tabId => {
+            const cfg = DOCK_ITEMS_CONFIG[tabId];
+            const item = document.createElement('div');
+            item.className = 'dock-pool-item sidebar-pool-row';
+            item.innerHTML = `${cfg.svg}<span>${cfg.label}</span>`;
+            attachSidebarDragEvents(item, tabId);
+            pool.appendChild(item);
+        });
+    }
+
+    function renderSidebarEditPreviewList() {
+        const listEl = document.getElementById('sidebar-edit-preview-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        activeDockOrder.forEach(tabId => {
+            const cfg = DOCK_ITEMS_CONFIG[tabId];
+            if (!cfg) return;
+            const isLocked = (tabId === 'nastaveni');
+            const item = document.createElement('div');
+            item.className = 'sidebar-edit-item' + (isLocked ? ' locked' : '');
+            item.innerHTML = `${cfg.svg}<span>${cfg.label}${isLocked ? ' (uzamčeno)' : ''}</span>`;
+            if (!isLocked) {
+                attachSidebarDragEvents(item, tabId);
+            }
+            listEl.appendChild(item);
+        });
+    }
+
+    function attachSidebarDragEvents(el, tabId) {
+        el.onpointerdown = (e) => {
+            e.preventDefault();
+            triggerHaptic('light');
+            const rect = el.getBoundingClientRect();
+            const ghost = el.cloneNode(true);
+            ghost.classList.add('dragging-ghost');
+            ghost.style.width = rect.width + 'px'; ghost.style.height = rect.height + 'px';
+            ghost.style.left = rect.left + 'px'; ghost.style.top = rect.top + 'px';
+            document.body.appendChild(ghost);
+            el.style.opacity = '0.25';
+
+            const offsetX = e.clientX - rect.left, offsetY = e.clientY - rect.top;
+            const onMove = (ev) => { ghost.style.left = (ev.clientX - offsetX) + 'px'; ghost.style.top = (ev.clientY - offsetY) + 'px'; };
+            const onUp = (ev) => {
+                document.removeEventListener('pointermove', onMove);
+                document.removeEventListener('pointerup', onUp);
+                ghost.remove();
+                if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 10) {
+                    el.style.opacity = '';
+                    return;
+                }
+
+                const poolRect = document.getElementById('dock-inactive-pool').getBoundingClientRect();
+                const listRect = document.getElementById('sidebar-edit-preview-list').getBoundingClientRect();
+                
+                const droppedOnPool = ev.clientY >= poolRect.top && ev.clientY <= poolRect.bottom && ev.clientX >= poolRect.left && ev.clientX <= poolRect.right;
+                const droppedOnList = ev.clientY >= listRect.top - 20 && ev.clientY <= listRect.bottom + 40;
+
+                if (droppedOnPool && tabId !== 'nastaveni') {
+                    activeDockOrder = activeDockOrder.filter(id => id !== tabId);
+                } else if (droppedOnList) {
+                    activeDockOrder = activeDockOrder.filter(id => id !== tabId);
+                    const listItems = Array.from(document.querySelectorAll('#sidebar-edit-preview-list .sidebar-edit-item')).filter(node => node !== el);
+                    let insertIdx = activeDockOrder.length;
+                    for (let i = 0; i < listItems.length; i++) {
+                        const bRect = listItems[i].getBoundingClientRect();
+                        if (ev.clientY < bRect.top + bRect.height / 2) { insertIdx = i; break; }
+                    }
+                    activeDockOrder.splice(insertIdx, 0, tabId);
+                }
+
+                if (activeDockOrder.includes('nastaveni')) {
+                    activeDockOrder = activeDockOrder.filter(id => id !== 'nastaveni').concat('nastaveni');
+                } else {
+                    activeDockOrder.push('nastaveni');
+                }
+
+                triggerHaptic('medium');
+                renderSidebarInactivePool();
+                renderSidebarEditPreviewList();
+            };
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+        };
     }
 
     function stopLiveDockEditing() {
@@ -7503,6 +7778,9 @@ function listenToChatMessages(chatId) {
         document.getElementById('dock-live-edit-backdrop').classList.remove('active');
         document.querySelector('.nav-dock').classList.remove('editing-mode');
         renderRealDock();
+        if (typeof buildSideMenuFromDock === 'function') {
+            buildSideMenuFromDock();
+        }
     }
 
     function attachDragEvents(el, tabId) {
@@ -7747,5 +8025,142 @@ function listenToChatMessages(chatId) {
         checkVipDiamondUnlock();
     });
     </script>
+<style>
+  body.nav-sidebar #main-nav-dock-wrapper,
+  body.nav-sidebar .nav-dock-wrapper { display: none !important; }
+  #side-menu-toggle {
+    display: none; position: fixed; top: 14px; left: 14px; width: 46px; height: 46px;
+    border-radius: 50%; border: 1px solid rgba(128,128,128,0.25);
+    background: var(--card-bg, rgba(255,255,255,0.88)); backdrop-filter: blur(12px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.16); z-index: 999999 !important; pointer-events: auto !important; cursor: pointer;
+    align-items: center; justify-content: center; padding: 0; transition: transform 0.2s ease;
+  }
+  body.nav-sidebar #side-menu-toggle { display: flex; }
+  #side-menu-toggle:active { transform: scale(0.9); }
+  #side-menu-toggle svg { pointer-events: none; }
+  #side-menu-toggle svg line {
+    stroke: var(--text-color, #222); stroke-width: 2.3; stroke-linecap: round;
+    transform-box: view-box;
+    transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+  }
+  #side-menu-toggle svg line:nth-child(1) { transform-origin: 12px 6px; }
+  #side-menu-toggle svg line:nth-child(3) { transform-origin: 12px 18px; }
+  #side-menu-toggle.open svg line:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  #side-menu-toggle.open svg line:nth-child(2) { opacity: 0; }
+  #side-menu-toggle.open svg line:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  #side-menu-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(3px);
+    z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  #side-menu-overlay.open { opacity: 1; pointer-events: auto; }
+  #side-menu-drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 265px; max-width: 80vw;
+    background: var(--bg-color, #fff); color: var(--text-color, #222);
+    border-right: 1px solid rgba(128,128,128,0.18); z-index: 10001;
+    padding: 78px 14px 24px 14px; box-shadow: 6px 0 28px rgba(0,0,0,0.22);
+    transform: translateX(-105%); transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+    display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+  }
+  #side-menu-drawer.open { transform: translateX(0); }
+  .side-menu-item {
+    display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 16px;
+    border-radius: 14px; border: none; background: transparent; color: inherit;
+    font-family: inherit; font-size: 16px; font-weight: 500; text-align: left; cursor: pointer;
+  }
+  .side-menu-item:hover { background: rgba(128,128,128,0.12); }
+  .side-menu-item.active { background: rgba(139,30,63,0.16); color: #9e2247; font-weight: 700; }
+  .side-menu-item svg { width: 22px; height: 22px; flex-shrink: 0; }
+</style>
+<button id="side-menu-toggle" type="button" aria-label="Menu" onclick="toggleSideMenu()">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+    <line x1="4" y1="6" x2="20" y2="6"></line>
+    <line x1="4" y1="12" x2="20" y2="12"></line>
+    <line x1="4" y1="18" x2="20" y2="18"></line>
+  </svg>
+</button>
+<div id="side-menu-overlay" onclick="closeSideMenu()"></div>
+<nav id="side-menu-drawer"></nav>
+<script>
+  function buildSideMenuFromDock() {
+    const drawer = document.getElementById('side-menu-drawer');
+    const dock = document.getElementById('main-nav-dock-wrapper') || document.querySelector('.nav-dock-wrapper');
+    if (!drawer) return;
+    drawer.innerHTML = '';
+    
+    const itemsToBuild = [];
+    if (dock) {
+      dock.querySelectorAll('button, [data-tab]').forEach(origBtn => {
+        if (origBtn.offsetParent === null && getComputedStyle(origBtn).display === 'none') return;
+        itemsToBuild.push({
+          svg: origBtn.querySelector('svg')?.cloneNode(true),
+          labelText: origBtn.innerText.trim() || origBtn.getAttribute('aria-label') || 'Položka',
+          isActive: origBtn.classList.contains('active'),
+          onClick: () => { origBtn.click(); closeSideMenu(); }
+        });
+      });
+    }
+    
+    if (typeof DOCK_ITEMS_CONFIG !== 'undefined' && typeof floatSlotId !== 'undefined') {
+      const floatCfg = DOCK_ITEMS_CONFIG[floatSlotId];
+      const isFloatInDockOrList = itemsToBuild.some(item => item.labelText === floatCfg?.label);
+      if (floatCfg && !isFloatInDockOrList) {
+        const tempParser = document.createElement('div');
+        tempParser.innerHTML = floatCfg.svg;
+        const floatSvg = tempParser.querySelector('svg');
+        itemsToBuild.push({
+          svg: floatSvg,
+          labelText: floatCfg.label,
+          isActive: false,
+          onClick: () => {
+            if (floatSlotId === 'vzkazy' && typeof openAnonymousChatModal === 'function') {
+              openAnonymousChatModal();
+            } else if (typeof switchTab === 'function') {
+              switchTab(floatSlotId);
+            }
+            closeSideMenu();
+          }
+        });
+      }
+    }
+
+    itemsToBuild.forEach(itemInfo => {
+      const clone = document.createElement('button');
+      clone.type = 'button';
+      clone.className = 'side-menu-item' + (itemInfo.isActive ? ' active' : '');
+      if (itemInfo.svg) clone.appendChild(itemInfo.svg);
+      const span = document.createElement('span');
+      span.textContent = itemInfo.labelText;
+      clone.appendChild(span);
+      clone.onclick = itemInfo.onClick;
+      drawer.appendChild(clone);
+    });
+  }
+  function setNavStyle(style) {
+    localStorage.setItem('navStyle', style);
+    const editBtn = document.getElementById('edit-dock-btn');
+    if (style === 'sidebar') {
+      buildSideMenuFromDock();
+      document.body.classList.add('nav-sidebar');
+      if (editBtn) editBtn.textContent = 'Upravit menu';
+    } else {
+      document.body.classList.remove('nav-sidebar');
+      closeSideMenu();
+      if (editBtn) editBtn.textContent = 'Upravit spodní lištu (Dock)';
+    }
+    document.querySelectorAll('.nav-style-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === style));
+  }
+  function toggleSideMenu() {
+    buildSideMenuFromDock();
+    const isOpen = document.getElementById('side-menu-drawer').classList.toggle('open');
+    document.getElementById('side-menu-toggle').classList.toggle('open', isOpen);
+    document.getElementById('side-menu-overlay').classList.toggle('open', isOpen);
+  }
+  function closeSideMenu() {
+    document.getElementById('side-menu-toggle')?.classList.remove('open');
+    document.getElementById('side-menu-drawer')?.classList.remove('open');
+    document.getElementById('side-menu-overlay')?.classList.remove('open');
+  }
+  window.addEventListener('load', () => setNavStyle(localStorage.getItem('navStyle') || 'dock'));
+</script>
 </body>
 </html>
