@@ -256,6 +256,11 @@
             z-index: 5;
         }
 
+        /* Štítek s datem nesmí zajet pod tlačítka pro úpravy (až 4 tlačítka) */
+        .card-actions-absolute ~ .date {
+            max-width: calc(100% - 140px);
+        }
+
         .btn-news-action {
             background: rgba(107, 29, 47, 0.14);
             color: var(--primary);
@@ -1094,6 +1099,13 @@
                 transform: scale(1.02) translateY(-4px) skewX(-0.5deg);
                 opacity: 1;
                 border-radius: 32px;
+            }
+            100% {
+                transform: scale(1) translateY(0) skewX(0);
+                opacity: 1;
+                border-radius: 36px;
+            }
+        }
 
         /* Rapid Card Stack & Kinetic Typography Staggered Animation */
         @keyframes rapidCardStack {
@@ -1102,7 +1114,6 @@
                 transform: translateY(30px) scale(0.94);
             }
             100% {
-                opacity: 1;
                 transform: translateY(0) scale(1);
             }
         }
@@ -1143,14 +1154,6 @@
             display: inline-block;
             opacity: 0;
             animation: kineticWordReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-            }
-            100% {
-                transform: scale(1) translateY(0) skewX(0);
-                opacity: 1;
-                border-radius: 36px;
-            }
         }
 
         #song-modal.active .modal-card {
@@ -2309,137 +2312,7 @@
             transform: rotate(45deg) scale(1.3) !important;
             box-shadow: 0 6px 18px rgba(107, 29, 47, 0.7), 0 0 15px rgba(255, 133, 166, 1) !important;
         }
-        /* === BOČNÍ MENU (SIDEBAR) === */
-        body.nav-sidebar #main-nav-dock-wrapper,
-        body.nav-sidebar .nav-dock-wrapper,
-        body.nav-sidebar #float-slot-btn {
-        display: none !important;
-        }
-
-        /* Kulaté tlačítko v levém horním rohu */
-        #side-menu-toggle {
-        display: none;
-        position: fixed;
-        top: 14px;
-        left: 14px;
-        width: 46px;
-        height: 46px;
-        border-radius: 50%;
-        border: 1px solid rgba(128, 128, 128, 0.25);
-        background: var(--card-bg, rgba(255, 255, 255, 0.85));
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-        z-index: 10001;
-        cursor: pointer;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-        transition: transform 0.2s ease, background 0.2s ease;
-        }
-
-        body.nav-sidebar #side-menu-toggle {
-        display: flex;
-        }
-
-        #side-menu-toggle:active {
-        transform: scale(0.92);
-        }
-
-        /* Animace 3 čárek na křížek */
-        #side-menu-toggle svg line {
-        stroke: var(--text-color, #222);
-        stroke-width: 2.2;
-        stroke-linecap: round;
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
-        transform-origin: center;
-        }
-
-        #side-menu-toggle.open svg line:nth-child(1) {
-        transform: translateY(6px) rotate(45deg);
-        }
-        #side-menu-toggle.open svg line:nth-child(2) {
-        opacity: 0;
-        }
-        #side-menu-toggle.open svg line:nth-child(3) {
-        transform: translateY(-6px) rotate(-45deg);
-        }
-
-        /* Ztmavené pozadí za menu */
-        #side-menu-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.45);
-        backdrop-filter: blur(3px);
-        z-index: 9999;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.3s ease;
-        }
-
-        #side-menu-overlay.open {
-        opacity: 1;
-        pointer-events: auto;
-        }
-
-        /* Vysouvací boční panel */
-        #side-menu-drawer {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        width: 260px;
-        max-width: 80vw;
-        background: var(--bg-color, #ffffff);
-        color: var(--text-color, #222222);
-        z-index: 10000;
-        padding: 76px 16px 24px 16px;
-        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
-        transform: translateX(-105%);
-        transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        }
-
-        #side-menu-drawer.open {
-        transform: translateX(0);
-        }
-
-        /* Položky v bočním menu */
-        .side-menu-item {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 12px 16px;
-        border-radius: 12px;
-        border: none;
-        background: transparent;
-        color: inherit;
-        font-size: 16px;
-        font-weight: 500;
-        text-align: left;
-        cursor: pointer;
-        transition: background 0.2s ease, transform 0.15s ease;
-        }
-
-        .side-menu-item:hover {
-        background: rgba(128, 128, 128, 0.12);
-        }
-
-        .side-menu-item.active {
-        background: rgba(139, 30, 63, 0.15);
-        color: #8b1e3f;
-        font-weight: 700;
-        }
-
-        .side-menu-item svg {
-        width: 22px;
-        height: 22px;
-        flex-shrink: 0;
-        }
-
-
+        /* Styly bočního menu jsou na konci souboru */
     </style>
 </head>
 <body>
@@ -4473,6 +4346,7 @@
         var lastAnonBadgeCount = 0;
         function setAnonBadge(count) {
             lastAnonBadgeCount = count;
+            document.getElementById('side-menu-toggle')?.classList.toggle('has-unread', count > 0);
             const floatBadge = document.getElementById('anon-chat-badge-float');
             if (floatBadge) { floatBadge.innerText = count > 9 ? '9+' : String(count); floatBadge.style.display = count > 0 ? 'block' : 'none'; }
             const cardCount = document.getElementById('settings-messages-count');
@@ -6089,9 +5963,11 @@ function openInsertSongLinkModal() {
         }
 
         // === GLOBÁLNÍ PLOVOUCÍ MINI PŘEHRAVAČ ===
+        let miniPlayerHideTimer = null;
         function updateGlobalMiniPlayerVisibility(show, title = '') {
             const mini = document.getElementById('global-mini-player');
             const dockWrap = document.getElementById('main-nav-dock-wrapper');
+            clearTimeout(miniPlayerHideTimer);
             if (show) {
                 mini.style.animation = 'dockBounceUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards';
                 mini.style.display = 'flex';
@@ -6102,11 +5978,8 @@ function openInsertSongLinkModal() {
                 mini.style.animation = 'dockBounceDown 0.4s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards';
                 if (dockWrap) dockWrap.style.bottom = '22px'; // Vrátí spodní lištu dolů
                 positionFloatSlot();
-                setTimeout(() => {
-                    if (mini.style.display !== 'flex') {
-                        mini.style.display = 'none';
-                    }
-                }, 400);
+                // Po doběhnutí animace přehrávač opravdu schovat, jinak neviditelný překrývá spodní lištu
+                miniPlayerHideTimer = setTimeout(() => { mini.style.display = 'none'; }, 400);
             }
         }
 
@@ -7385,7 +7258,7 @@ function listenToChatMessages(chatId) {
             version: "v4.2.1",
             type: "past",
             title: "Opravy",
-            desc: "Verze 4.2.2 (27. 12. 2026)\n- opraveno zamykání a proklikávání křížku u detailu aktuality\n- vyřešeno zasekávání animací modálního okna"
+            desc: "Verze 4.2.1 (21. 12. 2026)\n- denní řada už neodškrtává dny bez poslechu\n- skryté písničky ve sbalené sekci\n- v kalendáři se křížek nepřekrývá se šipkou\n- výběry fungují i v tmavém režimu"
         },
         {
             version: "v4.3.0",
@@ -7456,9 +7329,27 @@ function listenToChatMessages(chatId) {
             desc: "Verze 4.8.4 (24. 12. 2026)\n- když vyjde nová verze, nahoře vyskočí hláška s tlačítkem Aktualizovat\n- appka novou verzi hledá i když se k ní vrátíš z pozadí"
         },        {
             version: "v4.8.5",
-            type: "current",
+            type: "past",
             title: "Omluvenky a výběr termínů",
             desc: "Verze 4.8.5 (24. 12. 2026)\n- v hlavním kalendáři se omluvenky zobrazují červeně (pokud je na den i akce, políčko je čárkovaně červeně přeškrtnuté)\n- ve vybíracím kalendáři pro omluvenky jsou zvýrazněné pouze pondělky, čtvrtky a dny z aktualit\n- okamžité zobrazení omluvenky v kalendáři hned po odeslání"
+        },
+        {
+            version: "v4.8.6",
+            type: "past",
+            title: "Opravy",
+            desc: "Verze 4.8.6 (28. 12. 2026)\n- detail aktuality jde zase spolehlivě zavřít křížkem (opravil Míša)\n- opravené animace karet a názvů písniček\n- datum u aktuality se nepřekrývá s tlačítky pro úpravy"
+        },
+        {
+            version: "v4.8.7",
+            type: "past",
+            title: "Mini přehrávač",
+            desc: "Verze 4.8.7 (30. 12. 2026)\n- mini přehrávač se plynule vysune i zasune (přidal Míša)"
+        },
+        {
+            version: "v4.9.0",
+            type: "current",
+            title: "Menu na boku",
+            desc: "Verze 4.9.0 (30. 12. 2026)\n- v Nastavení si vybereš, jestli chceš lištu dole, nebo menu na boku (přidal Míša)\n- položky v bočním menu jdou přetahovat a skrývat\n- boční menu funguje i v tmavém režimu a ukazuje nové vzkazy"
         }
     ];
 
@@ -7520,12 +7411,21 @@ function listenToChatMessages(chatId) {
     // Na mobilu 5 ikonek, na počítači (široká obrazovka a myš) se vejdou všechny
     const DOCK_MAX_ITEMS = 5;
     function dockMaxItems() {
+        // V bočním menu je místa dost
+        if (localStorage.getItem('navStyle') === 'sidebar') return Object.keys(DOCK_ITEMS_CONFIG).length;
         const isPc = window.innerWidth >= 900 && window.matchMedia('(pointer: fine)').matches;
         return isPc ? Object.keys(DOCK_ITEMS_CONFIG).length : DOCK_MAX_ITEMS;
     }
     let activeDockOrder = ['aktuality', 'audio', 'kalendar', 'vzkazy', 'nastaveni'];
     let floatSlotId = '';
     let isEditingDock = false;
+
+    function trimDockToLimit() {
+        while (activeDockOrder.length > dockMaxItems()) {
+            const drop = activeDockOrder.includes('cviceni') ? 'cviceni' : activeDockOrder.filter(id => id !== 'nastaveni').pop();
+            activeDockOrder = activeDockOrder.filter(id => id !== drop);
+        }
+    }
 
     function loadSavedDockOrder() {
         try {
@@ -7539,10 +7439,7 @@ function listenToChatMessages(chatId) {
             }
             // Nejvýš 5 ikonek: starší uložená lišta mohla mít ještě Cvičení
             if (activeDockOrder.includes('nastaveni')) activeDockOrder = activeDockOrder.filter(id => id !== 'nastaveni').concat('nastaveni');
-            while (activeDockOrder.length > dockMaxItems()) {
-                const drop = activeDockOrder.includes('cviceni') ? 'cviceni' : activeDockOrder.filter(id => id !== 'nastaveni').pop();
-                activeDockOrder = activeDockOrder.filter(id => id !== drop);
-            }
+            trimDockToLimit();
         } catch (e) {}
         const savedFloat = localStorage.getItem('sbor_float_slot') || '';
         floatSlotId = (DOCK_ITEMS_CONFIG[savedFloat] && savedFloat !== 'nastaveni' && !activeDockOrder.includes(savedFloat)) ? savedFloat : '';
@@ -8027,19 +7924,28 @@ function listenToChatMessages(chatId) {
     </script>
 <style>
   body.nav-sidebar #main-nav-dock-wrapper,
-  body.nav-sidebar .nav-dock-wrapper { display: none !important; }
+  body.nav-sidebar .nav-dock-wrapper,
+  body.nav-sidebar #float-slot-btn { display: none !important; }
+  /* Místo nahoře, aby tlačítko menu nezakrývalo nadpis */
+  body.nav-sidebar { padding-top: 64px; }
   #side-menu-toggle {
     display: none; position: fixed; top: 14px; left: 14px; width: 46px; height: 46px;
     border-radius: 50%; border: 1px solid rgba(128,128,128,0.25);
     background: var(--card-bg, rgba(255,255,255,0.88)); backdrop-filter: blur(12px);
-    box-shadow: 0 4px 15px rgba(0,0,0,0.16); z-index: 999999 !important; pointer-events: auto !important; cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.16); z-index: 1500; cursor: pointer;
     align-items: center; justify-content: center; padding: 0; transition: transform 0.2s ease;
   }
   body.nav-sidebar #side-menu-toggle { display: flex; }
+  #side-menu-toggle.open { z-index: 10002; }
+  #dock-live-edit-backdrop.active ~ #side-menu-toggle { display: none; }
+  #side-menu-toggle.has-unread::after {
+    content: ''; position: absolute; top: 1px; right: 1px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--status-red);
+  }
   #side-menu-toggle:active { transform: scale(0.9); }
   #side-menu-toggle svg { pointer-events: none; }
   #side-menu-toggle svg line {
-    stroke: var(--text-color, #222); stroke-width: 2.3; stroke-linecap: round;
+    stroke: var(--text-main); stroke-width: 2.3; stroke-linecap: round;
     transform-box: view-box;
     transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
   }
@@ -8055,7 +7961,7 @@ function listenToChatMessages(chatId) {
   #side-menu-overlay.open { opacity: 1; pointer-events: auto; }
   #side-menu-drawer {
     position: fixed; top: 0; left: 0; bottom: 0; width: 265px; max-width: 80vw;
-    background: var(--bg-color, #fff); color: var(--text-color, #222);
+    background: var(--modal-bg); color: var(--text-main);
     border-right: 1px solid rgba(128,128,128,0.18); z-index: 10001;
     padding: 78px 14px 24px 14px; box-shadow: 6px 0 28px rgba(0,0,0,0.22);
     transform: translateX(-105%); transition: transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
@@ -8069,6 +7975,11 @@ function listenToChatMessages(chatId) {
   }
   .side-menu-item:hover { background: rgba(128,128,128,0.12); }
   .side-menu-item.active { background: rgba(139,30,63,0.16); color: #9e2247; font-weight: 700; }
+  body.dark-mode .side-menu-item.active { background: rgba(255,133,166,0.16); color: #ff85a6; }
+  .side-menu-badge {
+    margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 10px; text-align: center;
+    background: var(--status-red); color: #fff; font-size: 12px; font-weight: 700;
+  }
   .side-menu-item svg { width: 22px; height: 22px; flex-shrink: 0; }
 </style>
 <button id="side-menu-toggle" type="button" aria-label="Menu" onclick="toggleSideMenu()">
@@ -8093,8 +8004,9 @@ function listenToChatMessages(chatId) {
         if (origBtn.offsetParent === null && getComputedStyle(origBtn).display === 'none') return;
         itemsToBuild.push({
           svg: origBtn.querySelector('svg')?.cloneNode(true),
-          labelText: origBtn.innerText.trim() || origBtn.getAttribute('aria-label') || 'Položka',
+          labelText: origBtn.querySelector('span')?.textContent.trim() || origBtn.getAttribute('aria-label') || 'Položka',
           isActive: origBtn.classList.contains('active'),
+          isMessages: origBtn.id === 'nav-btn-messages',
           onClick: () => { origBtn.click(); closeSideMenu(); }
         });
       });
@@ -8111,6 +8023,7 @@ function listenToChatMessages(chatId) {
           svg: floatSvg,
           labelText: floatCfg.label,
           isActive: false,
+          isMessages: floatSlotId === 'vzkazy',
           onClick: () => {
             if (floatSlotId === 'vzkazy' && typeof openAnonymousChatModal === 'function') {
               openAnonymousChatModal();
@@ -8131,6 +8044,13 @@ function listenToChatMessages(chatId) {
       const span = document.createElement('span');
       span.textContent = itemInfo.labelText;
       clone.appendChild(span);
+      const unread = window.lastAnonBadgeCount || 0;
+      if (itemInfo.isMessages && unread > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'side-menu-badge';
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        clone.appendChild(badge);
+      }
       clone.onclick = itemInfo.onClick;
       drawer.appendChild(clone);
     });
@@ -8144,6 +8064,13 @@ function listenToChatMessages(chatId) {
       if (editBtn) editBtn.textContent = 'Upravit menu';
     } else {
       document.body.classList.remove('nav-sidebar');
+      // Z bočního menu se může vrátit víc ikonek, než se do spodní lišty vejde
+      if (activeDockOrder.length > dockMaxItems()) {
+        trimDockToLimit();
+        localStorage.setItem('sbor_dock_order', JSON.stringify(activeDockOrder));
+        renderRealDock();
+      }
+      updateNavIndicator();
       closeSideMenu();
       if (editBtn) editBtn.textContent = 'Upravit spodní lištu (Dock)';
     }
